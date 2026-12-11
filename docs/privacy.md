@@ -5,7 +5,7 @@ layout: default
 
 # Mather Privacy Policy
 
-_Last updated: 2026-08-08_
+_Last updated: 2026-12-11_
 
 Mather is a children’s learning app in active development. This page describes the privacy posture of the current codebase and TestFlight-era app behavior.
 
@@ -72,6 +72,6 @@ This policy may change as Mather evolves. Material privacy changes should be ref
 
 ## Contact
 
-For privacy questions or bug reports, open an issue in the repository:
+For privacy or security concerns involving personal information, use the private security reporting form. Public bug reports must use synthetic data:
 
-<https://github.com/ganesh47/mather/issues>
+<https://github.com/ganesh47/mather/security/advisories/new>

@@ -12,10 +12,12 @@ final class IOSLearningContentStore {
     private var refreshing = false
     private var pending: (pack: IOSLearningCatalog, directory: URL)?
     private let root: URL
+    private let trustedKeys: [String: Data]
     private let fetch: (@MainActor (URL, Int) async throws -> Data)?
 
-    init(root: URL? = nil, fetch: (@MainActor (URL, Int) async throws -> Data)? = nil) {
+    init(root: URL? = nil, trustedKeys: [String: Data] = ContentReleaseTrust.productionKeys, fetch: (@MainActor (URL, Int) async throws -> Data)? = nil) {
         self.fetch = fetch
+        self.trustedKeys = trustedKeys
         self.root = root ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("IOSLearningContent", isDirectory: true)
         restore()
@@ -50,9 +52,13 @@ final class IOSLearningContentStore {
             configuration.timeoutIntervalForResource = 120
             let session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
             defer { session.invalidateAndCancel() }
-            let data = try await download(url, session: session, limit: 5_000_000)
+            let descriptor = try await download(url, session: session, limit: ContentReleaseTrust.maximumDescriptorBytes)
+            let release = try ContentReleaseTrust.verify(descriptor, feed: .iosLearning, keys: trustedKeys)
+            let data = try await download(release.manifestURL, session: session, limit: ContentReleaseTrust.maximumManifestBytes)
+            try release.verifyManifest(data)
             let candidate = try JSONDecoder().decode(IOSLearningCatalog.self, from: data)
             try candidate.validate()
+            guard candidate.contentVersion == release.contentVersion else { throw StoreError.invalidDownload }
             guard candidate.contentVersion > max(pack.contentVersion, pending?.pack.contentVersion ?? 0) else {
                 lastRefreshError = nil
                 return
@@ -61,8 +67,9 @@ final class IOSLearningContentStore {
             let directory = root.appendingPathComponent(UUID().uuidString, isDirectory: true)
             staging = directory
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try await downloadArtwork(candidate.assets, from: url, session: session, into: directory)
+            try await downloadArtwork(candidate.assets, from: release.manifestURL, session: session, into: directory)
             try data.write(to: directory.appendingPathComponent("pack.json"), options: .atomic)
+            try descriptor.write(to: directory.appendingPathComponent("release.json"), options: .atomic)
             try Task.checkCancellation()
             if canActivate() {
                 try activate(candidate, from: directory)
@@ -161,10 +168,13 @@ final class IOSLearningContentStore {
         let id = try String(contentsOf: root.appendingPathComponent(pointer), encoding: .utf8)
         guard UUID(uuidString: id) != nil else { throw StoreError.invalidDownload }
         let directory = root.appendingPathComponent(id, isDirectory: true)
-        let data = try Data(contentsOf: directory.appendingPathComponent("pack.json"))
-        guard data.count <= 5_000_000 else { throw StoreError.invalidDownload }
+        let descriptor = try readBoundedFile(directory.appendingPathComponent("release.json"), limit: ContentReleaseTrust.maximumDescriptorBytes)
+        let release = try ContentReleaseTrust.verify(descriptor, feed: .iosLearning, keys: trustedKeys)
+        let data = try readBoundedFile(directory.appendingPathComponent("pack.json"), limit: ContentReleaseTrust.maximumManifestBytes)
+        try release.verifyManifest(data)
         let candidate = try JSONDecoder().decode(IOSLearningCatalog.self, from: data)
         try candidate.validate()
+        guard candidate.contentVersion == release.contentVersion else { throw StoreError.invalidDownload }
         for asset in candidate.assets {
             let file = directory.appendingPathComponent(asset.file)
             let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize
@@ -172,6 +182,14 @@ final class IOSLearningContentStore {
             try Self.validateArtwork(Data(contentsOf: file), asset: asset)
         }
         return (candidate, directory)
+    }
+
+    private func readBoundedFile(_ url: URL, limit: Int) throws -> Data {
+        let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize
+        guard let size, (0...limit).contains(size) else { throw StoreError.invalidDownload }
+        let data = try Data(contentsOf: url)
+        guard data.count <= limit else { throw StoreError.invalidDownload }
+        return data
     }
 
     private func download(_ url: URL, session: URLSession, limit: Int) async throws -> Data {

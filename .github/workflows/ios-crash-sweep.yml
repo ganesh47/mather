@@ -25,6 +25,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode.app
@@ -35,10 +37,10 @@ jobs:
           swift --version
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: bash scripts/xcodegen.sh --version
 
       - name: Generate project
-        run: xcodegen generate
+        run: bash scripts/xcodegen.sh generate
 
       - name: Choose simulator destination
         run: |
@@ -121,7 +123,7 @@ jobs:
 
       - name: Upload crash sweep result bundle
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: crash-sweep-xcresult-${{ github.run_number }}
           path: CrashSweepResults.xcresult
@@ -130,7 +132,7 @@ jobs:
 
       - name: Upload crash sweep diagnostics
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: crash-sweep-diagnostics-${{ github.run_number }}
           path: crash-sweep-artifacts

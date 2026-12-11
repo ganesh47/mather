@@ -1,5 +1,6 @@
 # Shared Foundation-only source list for content tools. Caller supplies repo_root.
 ios_learning_sources=(
+    "$repo_root/Domain/SignedContentRelease.swift"
     "$repo_root/Domain/MemoryContent.swift"
     "$repo_root/Domain/MemoryGalleryTVRound.swift"
     "$repo_root/Domain/MemoryGalleryContentPack.swift"

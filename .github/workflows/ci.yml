@@ -16,6 +16,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode.app
@@ -32,10 +34,10 @@ jobs:
           .venv-testflight/bin/python -m unittest ci_scripts/test_xcode_cloud_testflight.py ci_scripts/test_resolve_cloud_release_tag.py ci_scripts/test_testflight_existing_external.py
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: bash scripts/xcodegen.sh --version
 
       - name: Generate project
-        run: xcodegen generate
+        run: bash scripts/xcodegen.sh generate
 
       - name: Verify generated project is committed
         run: git diff --exit-code Mather.xcodeproj AppTV/Info.plist

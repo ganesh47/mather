@@ -1,39 +1,51 @@
-# Security Policy
+# Security policy
 
-## Supported Scope
+Mather is an open-source learning app for iPhone, iPad and Apple TV. Security scope
+includes Swift application code, sensors and local child records, downloaded content,
+GitHub Actions, release automation, dependencies, and accidental credential exposure.
 
-This repository is a public planning and implementation repo for `Mather`, an iPadOS app currently in local alpha use.
+## Report privately
 
-Supported security reporting scope:
+Use [private vulnerability reporting](https://github.com/ganesh47/mather/security/advisories/new).
+Do not put exploit details, child names, room photographs, coordinates, credentials,
+raw TestFlight feedback or diagnostics in public issues. Ordinary bug reports should
+use synthetic data. Initial security triage target: seven days. Coordinate public
+disclosure after remediation; urgent high-severity reports receive priority.
 
-- GitHub Actions workflows in `.github/workflows/`
-- Repository automation and scripts
-- Dependency and supply-chain issues
-- Secrets accidentally committed to the repository
-- Future Swift application code as it is added
+## Official distribution and identity
 
-Out of scope for urgent security handling:
+The canonical project is https://github.com/ganesh47/mather. Follow distribution links
+published by the maintainer there; source forks are independently distributed software.
+Publishing source does not grant access to the official Apple signing identity. Never
+install an unsolicited build or a configuration profile claiming to be a Mather update.
+Public release channel and signed candidate remain subject to the owner's release decision.
 
-- Local alpha UX bugs that do not create a security impact
-- Personal device setup issues unrelated to the repository
-- App Store policy topics, because this project is not being published to the App Store
+## Content trust
 
-## Reporting a Vulnerability
+Compatible builds verify Ed25519-signed release descriptors using public keys embedded
+in the application. The signature authenticates the feed, full content Git commit,
+manifest digest and monotonically increasing version. Artwork hashes and resource limits
+are checked separately. Unsigned, forged, corrupted or incompatible releases leave
+bundled or last-verified content in place. Unsigned legacy caches are not trusted.
 
-Please use GitHub's private vulnerability reporting flow for this repository when possible.
+Private signing material stays outside both repositories and GitHub Actions. Back it up
+encrypted and offline. Key rotation/revocation requires a reviewed app update. Repository
+writers cannot authorize a new publisher merely by changing a public key in the content
+repository. Signatures authenticate the publisher; they do not establish factual accuracy,
+child suitability or artwork rights. Existing binaries need an app update to gain verification.
 
-If private vulnerability reporting is unavailable, open a GitHub issue only for non-sensitive concerns. Do not post exploit details, secrets, tokens, or private device data in a public issue.
+## Maintainer controls
 
-## Response Expectations
+Both repositories require PRs, one independent approving review, passing build/content
+checks and resolved conversations before merging to main, including for administrators.
+Force pushes and main deletion are disabled. Published tags cannot be changed or deleted.
+Repository tokens default to read-only and cannot approve PRs. Secret scanning, push
+protection and private vulnerability reporting are enabled. Security workflows scan Git
+history, Swift, Python and Actions. Tests and scans reduce risk; they are not a guarantee
+that no exploitable defect exists.
 
-- Initial triage target: within 7 days
-- Remediation target for confirmed high-severity issues: as quickly as practical for a solo-maintained alpha project
-- Public disclosure: after a fix is available or the issue is otherwise mitigated
-
-## Data Handling Notes
-
-This project is currently intended for personal and family alpha testing on local devices.
-
-- No remote analytics pipeline is intended for the alpha slice
-- Session exports are expected to remain device-local unless explicitly exported by the maintainer
-- If a reported issue includes local test data, share only the minimum details needed to reproduce the problem
+TestFlight sync publishes only validated build references. Raw comments, screenshots,
+signed URLs, device metadata and crash diagnostics remain in App Store Connect. The old
+sync stays disabled until the reviewed privacy fix is merged. Historical public issue edits
+cannot retract copies already downloaded or guarantee removal of GitHub edit histories;
+request GitHub support assistance if an actual personal-data exposure is identified.

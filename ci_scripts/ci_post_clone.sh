@@ -35,6 +35,6 @@ fi
 
 echo "--- ci_post_clone: regenerating Mather.xcodeproj ---"
 cd "$CI_PRIMARY_REPOSITORY_PATH"
-xcodegen generate
+bash scripts/xcodegen.sh generate
 
 echo "--- ci_post_clone: done ---"
