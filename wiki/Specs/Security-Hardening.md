@@ -11,6 +11,8 @@ no app binary, version tag, App Store submission or content publication is perfo
   repeats signature and digest validation. Invalid updates keep verified/bundled fallback.
 - The signing private key is owner-only, outside Git and GitHub; only the public key is
   pinned in app code. Initial descriptors cover the existing c5173e3 version-3 content.
+- Legacy saved activity snapshots restart under the new content-trust epoch instead of
+  restoring unsigned content. New verified snapshots retain normal resume behavior.
 - TestFlight publication now allowlists build references only. Raw comments, screenshots,
   signed URLs, metadata and diagnostics stay in App Store Connect. Legacy diagnostic
   publishing helpers were removed. Both old sync workflows remain disabled during review.
@@ -23,7 +25,7 @@ no app binary, version tag, App Store submission or content publication is perfo
 - CodeQL adds Swift app and Python automation analysis to Actions analysis. Release source
   verification requires a semantic-version tag on trunk and a successful exact-commit build.
 
-Local evidence under .artifacts/security (ignored): 977 Swift Testing tests in 110 suites
+Local evidence under .artifacts/security (ignored): 978 Swift Testing tests in 110 suites
 and 91 XCTest cases passed; 88 Python tests passed. Both signed-content smoke tools and real HTTPS signed-descriptor verification pass;
 the TV app builds; generated project consistency, workflow lint and whitespace checks pass.
 Both repositories' complete available Git histories contain no detected credentials.

@@ -7,6 +7,26 @@ import Testing
 struct SignedContentReleaseTests {
     private var manifest: Data { Data("{\"schemaVersion\":1,\"contentVersion\":4}".utf8) }
 
+    @Test func legacyActivitySnapshotsCannotBypassTheNewContentTrustPolicy() throws {
+        let thread = GameplaySampleThreads.countries
+        let round = SpacedRepetitionScheduler.makeRound(thread: thread, stage: thread.stages[0], seed: 42)
+        let current = GameplayThreadCheckpoint(navigation: GameplayStageNavigationState(), round: round,
+            stageState: nil, attempts: [], introductionIndex: 0, introductionFinished: false,
+            sessionID: "migration-test", threadSnapshot: thread, contentVersion: 3, assetURLs: [:])
+        let data = try JSONEncoder().encode(current)
+        #expect(try JSONDecoder().decode(GameplayThreadCheckpoint.self, from: data).matches(thread: thread))
+        var oldJSON = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        oldJSON.removeValue(forKey: "contentTrustEpoch")
+        let legacy = try JSONDecoder().decode(GameplayThreadCheckpoint.self,
+            from: JSONSerialization.data(withJSONObject: oldJSON))
+        #expect(legacy.contentTrustEpoch == nil)
+        #expect(!legacy.matches(thread: thread))
+        #expect(legacy.attempts == current.attempts)
+        var revoked = current
+        revoked.contentTrustEpoch = 0
+        #expect(!revoked.matches(thread: thread))
+    }
+
     @Test func verifiesOfflinePythonPublisherSignatureWithPinnedProductionKey() throws {
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Fixtures/signed-gallery-release-v3.json")
