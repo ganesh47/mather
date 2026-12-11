@@ -37,10 +37,10 @@ jobs:
           swift --version
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: bash scripts/xcodegen.sh --version
 
       - name: Generate project
-        run: xcodegen generate
+        run: bash scripts/xcodegen.sh generate
 
       - name: Choose simulator destination
         run: |

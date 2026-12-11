@@ -154,3 +154,5 @@ Report vulnerabilities through the [private security reporting form](https://git
 See [SECURITY.md](SECURITY.md) for content authentication and the threat model.
 Compatible builds obtain signed content descriptors from the public content repository;
 source visibility does not expose private publisher keys or device-local child data.
+
+Use `bash scripts/xcodegen.sh generate` for the checksum-pinned XcodeGen version used by CI.

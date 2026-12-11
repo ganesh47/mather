@@ -37,7 +37,7 @@ jobs:
       - name: Install XcodeGen
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then
-            brew install xcodegen
+            bash scripts/xcodegen.sh --version
           fi
 
       - name: Install media tools
@@ -47,7 +47,7 @@ jobs:
           fi
 
       - name: Generate project
-        run: xcodegen generate
+        run: bash scripts/xcodegen.sh generate
 
       - name: Choose simulator destination
         run: |
