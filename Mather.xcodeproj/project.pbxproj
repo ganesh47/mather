@@ -18,11 +18,13 @@
 		067AD3849B44423F0AB55906 /* ArrayPreludeModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6B469EA6DCDB375AF9BC3CD /* ArrayPreludeModels.swift */; };
 		08341A75D0D385BC7222C172 /* ArrayPreludeModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E63765A2998A3C2FD04B62AC /* ArrayPreludeModelsTests.swift */; };
 		09C8F8414F94346FCCC232F0 /* LearningQuestModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81907A58A02016D7B031B93B /* LearningQuestModels.swift */; };
+		09E9E536586E9C29071A3D79 /* SignedContentRelease.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5CAC105860092CD2A4FC98E /* SignedContentRelease.swift */; };
 		0A87802FC06B98D73B797D40 /* AngleCannonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D178918B74AE2850A3F8EB4A /* AngleCannonView.swift */; };
 		0BAF4BD055D053021F23B5DA /* SumSprintDifficultyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E78C3729BD6D6038D63EA71D /* SumSprintDifficultyView.swift */; };
 		0D0A34DB7759B11FEB4B6D94 /* LearningCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECFA05754CC31E013A31DED6 /* LearningCard.swift */; };
 		0D7896CB95D12E3B3DC56D3D /* world-quest-map.json in Resources */ = {isa = PBXBuildFile; fileRef = B0128706E980BFDADC77C17B /* world-quest-map.json */; };
 		0D7D0578848D8B3EFCE786DF /* FeedbackBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 192FA715F1CF0C4BCFA0DA53 /* FeedbackBannerView.swift */; };
+		0D9EC1AED57C21AF3F5D3D36 /* SignedContentReleaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C68322C099BA5923BB7A7253 /* SignedContentReleaseTests.swift */; };
 		0DA878CAC0069D50692EC2EA /* MemoryPairsTVView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBA1F4A1584E2E0787A44EBF /* MemoryPairsTVView.swift */; };
 		0E6E768F57FD0C978BB0040D /* AngleArcadeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D889AFE67A562678257A0491 /* AngleArcadeUITests.swift */; };
 		0F6FA7E841C46BF9E7897795 /* ThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 288594261DFE5DC67971E64C /* ThemeTests.swift */; };
@@ -175,6 +177,7 @@
 		7D0CBF090E04696122DC9AC6 /* GravitySplitStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1846B5A411083D259E3D510B /* GravitySplitStateTests.swift */; };
 		7DB7F9BE6D5C94375B2559F9 /* MemoryAdventure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 630194FB1D71BC44020EF0A5 /* MemoryAdventure.swift */; };
 		7E0E98FBA46C7A3525FA661F /* MatherApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 461DA0E92F5D70F6B81654B2 /* MatherApp.swift */; };
+		7EE381289061B2136017D7B1 /* ContentSigningTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36B9DA7822F7BF336E253309 /* ContentSigningTestSupport.swift */; };
 		7FADE96576249148AC8B2014 /* LearningHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = D42E3ABB7B6E49B34DD62DCE /* LearningHandoff.swift */; };
 		7FB62143D1E1F6D0C83A28F2 /* SumSprintPartyTVSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C85EF6A532AA92F5B697AA3 /* SumSprintPartyTVSession.swift */; };
 		7FF15E412D15FE589C861574 /* SpacedRepetitionModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 616C29585296A089FD218C08 /* SpacedRepetitionModels.swift */; };
@@ -328,6 +331,7 @@
 		F799E72B8D77460E16E77F6E /* QuestPriorEvidenceReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD8B24DCB64263D42E8CC280 /* QuestPriorEvidenceReader.swift */; };
 		F923DB4F4C743145651425E1 /* ShapeDetectiveTVSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDCA407405915133AEE9E7FA /* ShapeDetectiveTVSession.swift */; };
 		FA5235973330EA5A32289F3D /* CompareCampPassportStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF7F4303A94026305057151C /* CompareCampPassportStore.swift */; };
+		FAC8AE0D74E98CEDD283E945 /* SignedContentRelease.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5CAC105860092CD2A4FC98E /* SignedContentRelease.swift */; };
 		FAD42F34DDA677572F1E3BCA /* WorldQuestProgressStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55A24D83A0154AAFF8296A56 /* WorldQuestProgressStore.swift */; };
 		FAE49D35BAA07CE0B5573806 /* SessionHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DBF689FCFE4D506002AB78E /* SessionHistoryStore.swift */; };
 		FB03D4E4B84B939D496FCD14 /* RoomSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 276931E73074353F80122384 /* RoomSetupView.swift */; };
@@ -430,6 +434,7 @@
 		34BD12732D22D2B23CEBA76C /* AnimalExplorerCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimalExplorerCatalogTests.swift; sourceTree = "<group>"; };
 		3532C8409F42C5B9DB67FE2B /* LaneMasteryState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaneMasteryState.swift; sourceTree = "<group>"; };
 		366AD7B30EF70212D0D9555A /* MemoryStageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryStageView.swift; sourceTree = "<group>"; };
+		36B9DA7822F7BF336E253309 /* ContentSigningTestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentSigningTestSupport.swift; sourceTree = "<group>"; };
 		36ECB3EFD8245E65E2F31BD1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		37DCF6B189D5EC4C0B6099AA /* SumSprintEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SumSprintEngine.swift; sourceTree = "<group>"; };
 		383EE87126C22A00D3232A1E /* NumberStoryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NumberStoryModels.swift; sourceTree = "<group>"; };
@@ -584,6 +589,8 @@
 		BFAC736BCFFE8030159C452F /* AnimalExplorerEvidenceRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimalExplorerEvidenceRecorder.swift; sourceTree = "<group>"; };
 		C2D6A8BEC102AC062724068D /* SumSprintPartyTVRound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SumSprintPartyTVRound.swift; sourceTree = "<group>"; };
 		C5C0EC27EA8E30BDA854CE9E /* RoomQuestEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomQuestEngineTests.swift; sourceTree = "<group>"; };
+		C5CAC105860092CD2A4FC98E /* SignedContentRelease.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignedContentRelease.swift; sourceTree = "<group>"; };
+		C68322C099BA5923BB7A7253 /* SignedContentReleaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignedContentReleaseTests.swift; sourceTree = "<group>"; };
 		C6840F2651B5C50EE285F52B /* GameplayStageViewModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameplayStageViewModels.swift; sourceTree = "<group>"; };
 		C6F76B8BE6B3409EDE0B4CBF /* GameplayStageViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameplayStageViewModelTests.swift; sourceTree = "<group>"; };
 		C7991456D37C3C6C4B262BDE /* LearningLoopModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningLoopModels.swift; sourceTree = "<group>"; };
@@ -873,6 +880,7 @@
 				3306B614047A590655CA68FA /* SensorCapabilityServiceTests.swift */,
 				448A9249C8294633E1A87C43 /* SessionHistoryTests.swift */,
 				619E50D1AF2E7B164510BC41 /* ShapeDetectiveTVSessionTests.swift */,
+				C68322C099BA5923BB7A7253 /* SignedContentReleaseTests.swift */,
 				A5C80ECCAE5D25201666CBD0 /* SliceStateMachineTests.swift */,
 				E363A70879171C60CF6B0BCA /* SmartPlayProviderTests.swift */,
 				5116EC9E8413634D723C411E /* SoundDetectionServiceTests.swift */,
@@ -986,6 +994,7 @@
 				1045712502442FED9B5B13C9 /* RoomQuestScanner.swift */,
 				2E8D900636FFCAF5EABA2774 /* RouteQuestModels.swift */,
 				FDCA407405915133AEE9E7FA /* ShapeDetectiveTVSession.swift */,
+				C5CAC105860092CD2A4FC98E /* SignedContentRelease.swift */,
 				B557BC960B2E1946C97F0B6A /* SliceModels.swift */,
 				AF3772D0CE080725B37A115F /* SliceStateMachine.swift */,
 				A1E1666C2BD5A8EE21A76C6D /* SliceTheme.swift */,
@@ -1096,6 +1105,7 @@
 				6429B1B0A10DE9EEB86245AF /* MatherTVUITests */,
 				4BB5E1AFDA402737D8419523 /* MatherUITests */,
 				462050E2D022B442C5273823 /* Persistence */,
+				B18F6326FD6EADEE012430AE /* scripts */,
 				13C13543035DCDDA54D258B6 /* Services */,
 				02CA298DFF67A6C406B471FA /* Shared */,
 				16DFF6CCC5EEA87739744771 /* WorldQuest */,
@@ -1165,6 +1175,14 @@
 				CF686A72FE9ECF34FB0DF13E /* GravityArtistView.swift */,
 			);
 			path = GravityArtist;
+			sourceTree = "<group>";
+		};
+		B18F6326FD6EADEE012430AE /* scripts */ = {
+			isa = PBXGroup;
+			children = (
+				36B9DA7822F7BF336E253309 /* ContentSigningTestSupport.swift */,
+			);
+			path = scripts;
 			sourceTree = "<group>";
 		};
 		B5B39A7A08D758312D7BB226 /* VerticalSlice1 */ = {
@@ -1460,6 +1478,7 @@
 				F923DB4F4C743145651425E1 /* ShapeDetectiveTVSession.swift in Sources */,
 				6974E510C5A23F54AF9103C5 /* ShapeDetectiveTVSessionStore.swift in Sources */,
 				6B1E9AD348CA22624F683F5C /* ShapeDetectiveTVView.swift in Sources */,
+				09E9E536586E9C29071A3D79 /* SignedContentRelease.swift in Sources */,
 				3F1F930EEB3E3FE3AD8C3EBB /* SpeechService.swift in Sources */,
 				521C2782BA0163B3216ACD9B /* SumSprintPartyTVRound.swift in Sources */,
 				5C18E2451463D33137B62B47 /* SumSprintPartyTVSession.swift in Sources */,
@@ -1497,6 +1516,7 @@
 				D3FB55BF4C63F6A4E57F3430 /* CompareCampRoundTests.swift in Sources */,
 				80639C67CE9D273DB8AF1E48 /* CompassAnglesTests.swift in Sources */,
 				9C43CEBED09DE5598F9DAD9B /* ConcreteBuildViewTests.swift in Sources */,
+				7EE381289061B2136017D7B1 /* ContentSigningTestSupport.swift in Sources */,
 				7612AD75CE6F5D18E40574F0 /* CountryGameplayThreadTests.swift in Sources */,
 				A4B5AFA2FA430D40BDBDD100 /* ExplorerLabMasteryStoreTests.swift in Sources */,
 				E6C705C8FA9F7D0FB49B864D /* FactRecordStoreTests.swift in Sources */,
@@ -1550,6 +1570,7 @@
 				88DC655AAE59EA0A5B1CB9FF /* SensorCapabilityServiceTests.swift in Sources */,
 				EA514902B3549363146AF031 /* SessionHistoryTests.swift in Sources */,
 				04983E23BF1C2AABC8B5AD56 /* ShapeDetectiveTVSessionTests.swift in Sources */,
+				0D9EC1AED57C21AF3F5D3D36 /* SignedContentReleaseTests.swift in Sources */,
 				739452A890EDE3E9C9B6B9C4 /* SliceStateMachineTests.swift in Sources */,
 				4B8129BB96967266F154C641 /* SmartPlayProviderTests.swift in Sources */,
 				B12859476E7412137808484E /* SoundDetectionServiceTests.swift in Sources */,
@@ -1733,6 +1754,7 @@
 				547A424F8ABA1E591352CAA8 /* SettingsView.swift in Sources */,
 				24A67EA8B218E783BA16E1C3 /* ShapeDetectiveTVSession.swift in Sources */,
 				F39D59589F91F6F6153E9B9B /* ShapeDetectiveTVSessionStore.swift in Sources */,
+				FAC8AE0D74E98CEDD283E945 /* SignedContentRelease.swift in Sources */,
 				BD615CEA7E05371830F03ECD /* SliceModels.swift in Sources */,
 				706B158BD7E09EDC4FA754A4 /* SliceSessionView.swift in Sources */,
 				2ECF0FA6AD0E0C8B7FA96294 /* SliceStateMachine.swift in Sources */,
@@ -1881,7 +1903,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MEMORY_GALLERY_CONTENT_URL = "https://raw.githubusercontent.com/ganesh47/mather-content/main/memory-gallery/pack.json";
+				MEMORY_GALLERY_CONTENT_URL = "https://raw.githubusercontent.com/ganesh47/mather-content/main/memory-gallery/release.json";
 				PRODUCT_BUNDLE_IDENTIFIER = com.ganesh47.Mather;
 				PRODUCT_NAME = MatherTV;
 				SDKROOT = appletvos;
@@ -1916,7 +1938,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
-				IOS_LEARNING_CONTENT_URL = "https://raw.githubusercontent.com/ganesh47/mather-content/main/ios/catalog.json";
+				IOS_LEARNING_CONTENT_URL = "https://raw.githubusercontent.com/ganesh47/mather-content/main/ios/release.json";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1958,7 +1980,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MEMORY_GALLERY_CONTENT_URL = "https://raw.githubusercontent.com/ganesh47/mather-content/main/memory-gallery/pack.json";
+				MEMORY_GALLERY_CONTENT_URL = "https://raw.githubusercontent.com/ganesh47/mather-content/main/memory-gallery/release.json";
 				PRODUCT_BUNDLE_IDENTIFIER = com.ganesh47.Mather;
 				PRODUCT_NAME = MatherTV;
 				SDKROOT = appletvos;
@@ -1993,7 +2015,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
-				IOS_LEARNING_CONTENT_URL = "https://raw.githubusercontent.com/ganesh47/mather-content/main/ios/catalog.json";
+				IOS_LEARNING_CONTENT_URL = "https://raw.githubusercontent.com/ganesh47/mather-content/main/ios/release.json";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

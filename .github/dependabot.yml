@@ -1,5 +1,12 @@
 version: 2
 updates:
+  - package-ecosystem: "pip"
+    directory: "/ci_scripts"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "security"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

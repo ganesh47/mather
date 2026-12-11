@@ -52,7 +52,27 @@ permissions:
   contents: read
 
 jobs:
+  verify-source:
+    name: Verify reviewed release source
+    permissions:
+      contents: read
+      checks: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: ${{ !inputs.diagnostics_only && !inputs.prepare_tag_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a trunk commit with passing build checks
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: python3 ci_scripts/verify_release_source.py
+
   github-release:
+    needs: verify-source
     name: Create GitHub Release
     if: ${{ !inputs.diagnostics_only && !inputs.prepare_tag_only && !inputs.existing_external_only }}
     runs-on: ubuntu-latest
@@ -63,6 +83,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: Parse version from tag
         id: version
@@ -75,14 +97,17 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
         run: |
-          if gh release view "${{ steps.version.outputs.tag }}" >/dev/null 2>&1; then
-            echo "Release ${{ steps.version.outputs.tag }} already exists, skipping create."
+          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            echo "Release ${RELEASE_TAG} already exists, skipping create."
             exit 0
           fi
 
-          gh release create "${{ steps.version.outputs.tag }}" \
-            --title "Mather ${{ steps.version.outputs.tag }}" \
+          gh release create "${RELEASE_TAG}" \
+            --title "Mather ${RELEASE_TAG}" \
             --generate-notes \
             --notes-start-tag "$(git tag --sort=-version:refname | sed -n '2p')" \
             --notes "$(cat <<'EOF'
@@ -94,12 +119,11 @@ jobs:
           See the [commit history](https://github.com/${{ github.repository }}/commits/${{ steps.version.outputs.tag }}) for details.
           EOF
           )"
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   apple-testflight:
+    needs: verify-source
+    if: ${{ !cancelled() && !inputs.existing_external_only && (needs.verify-source.result == 'success' || inputs.prepare_tag_only || inputs.diagnostics_only) }}
     name: Publish iOS and tvOS to TestFlight
-    if: ${{ !inputs.existing_external_only }}
     # API-only preparation/diagnostics do not need Xcode or a scarce Mac runner.
     runs-on: ${{ (inputs.prepare_tag_only || inputs.diagnostics_only) && 'ubuntu-latest' || 'macos-15' }}
     timeout-minutes: 80
@@ -107,6 +131,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: Select Xcode
         if: ${{ !inputs.prepare_tag_only && !inputs.diagnostics_only }}
@@ -155,6 +181,7 @@ jobs:
           .venv-testflight/bin/python ci_scripts/xcode_cloud_testflight.py "${args[@]}"
 
   existing-external:
+    needs: verify-source
     name: Distribute to existing external TestFlight groups
     if: ${{ inputs.existing_external_only && !inputs.diagnostics_only && !inputs.prepare_tag_only }}
     runs-on: ubuntu-latest
@@ -162,6 +189,8 @@ jobs:
     environment: testflight-release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: Install App Store Connect client dependencies
         run: |
           python3 -m venv .venv-testflight

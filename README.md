@@ -145,3 +145,12 @@ workflow and exact tag.
 - Add play-mode choice: Learn, Explore, Challenge, Timed, Review.
 - Add a `SensorCapabilityService` so gameplay can use available device sensors with honest fallbacks.
 - Continue hardening Make & Break / VS1 quality while the larger Explorer Lab architecture evolves.
+
+
+## Security and official updates
+
+Use this repository and maintainer-published distribution links for official Mather builds.
+Report vulnerabilities through the [private security reporting form](https://github.com/ganesh47/mather/security/advisories/new).
+See [SECURITY.md](SECURITY.md) for content authentication and the threat model.
+Compatible builds obtain signed content descriptors from the public content repository;
+source visibility does not expose private publisher keys or device-local child data.

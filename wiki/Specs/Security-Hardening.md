@@ -1,0 +1,53 @@
+# Security hardening — 2026-12-11
+
+## Changes and validation
+
+An isolated branch based on public main preserves the unrelated feature/release checkout.
+The linked app and content PRs must receive one independent approving review and pass CI;
+no app binary, version tag, App Store submission or content publication is performed here.
+
+- App content loaders authenticate Ed25519-signed descriptors, immutable manifest URLs,
+  exact manifest digests and versions before parsing learning content. Cache restoration
+  repeats signature and digest validation. Invalid updates keep verified/bundled fallback.
+- The signing private key is owner-only, outside Git and GitHub; only the public key is
+  pinned in app code. Initial descriptors cover the existing c5173e3 version-3 content.
+- TestFlight publication now allowlists build references only. Raw comments, screenshots,
+  signed URLs, metadata and diagnostics stay in App Store Connect. Legacy diagnostic
+  publishing helpers were removed. Both old sync workflows remain disabled during review.
+- Raw sections in older bot-created TestFlight issues are scrubbed without logging their
+  content; reviewed reproduction sections are preserved. GitHub edit histories and cached
+  copies cannot be guaranteed erased by issue-body edits.
+- Actions use read-only default tokens, do not retain checkout credentials unnecessarily,
+  and pin action revisions. The secret scanner binary is version/checksum pinned and logs
+  only redacted findings. Dependabot covers Actions and pinned Python dependencies.
+- CodeQL adds Swift app and Python automation analysis to Actions analysis. Release source
+  verification requires a semantic-version tag on trunk and a successful exact-commit build.
+
+Local evidence under .artifacts/security (ignored): 977 Swift Testing tests in 110 suites
+and 91 XCTest cases passed; 88 Python tests passed. Both signed-content smoke tools pass;
+the TV app builds; generated project consistency, workflow lint and whitespace checks pass.
+Both repositories' complete available Git histories have zero gitleaks matches. This is
+not a claim that every possible secret format or exploitable bug was detected.
+
+## Live GitHub controls
+
+Both main branches require PRs, one approval, current passing checks, resolved conversations
+and linear history, including administrators. Stale approvals are dismissed and last-push
+approval is required. Main force pushes/deletion are blocked. Existing tags are immutable;
+new tags require an administrator. Private vulnerability reporting and secret scanning/push
+protection are enabled. Actions cannot approve PRs and full-SHA action pinning is enforced.
+The TestFlight environment requires owner review and only main/version-tag deployment refs.
+
+## Remaining owner actions
+
+GitHub cannot reveal existing secret values. The App Store Connect private key must be
+re-entered securely into the testflight-release environment and its repository-level copy
+removed; never paste credentials into chat. Other App Store identifiers are not signing
+credentials. Keep the public feedback sync disabled until it has a separately scoped,
+read-only feedback credential and an appropriate protected environment.
+
+Use a security key/passkey and protect recovery codes on the GitHub/Apple accounts. Account
+factor enrollment cannot be done on the owner's behalf. Keep an encrypted offline backup
+of the new content signing key. Only upgraded binaries enforce content signatures; existing
+installed versions gain immediate protection from repository controls but still use their
+legacy loader. Review/merge both security PRs before producing the next signed app candidate.

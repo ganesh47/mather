@@ -4,6 +4,12 @@ xcuserdata/
 *.xcuserstate
 product-os.md
 .artifacts/
+.DerivedData/
+__pycache__/
+*.pem
+*.p8
+*.p12
+*.mobileprovision
 
 # Generated Memory artwork review and simulator evidence
 output/memory-adventures/

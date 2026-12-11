@@ -72,6 +72,6 @@ This policy may change as Mather evolves. Material privacy changes should be ref
 
 ## Contact
 
-For privacy questions or bug reports, open an issue in the repository:
+For privacy or security concerns involving personal information, use the private security reporting form. Public bug reports must use synthetic data:
 
-<https://github.com/ganesh47/mather/issues>
+<https://github.com/ganesh47/mather/security/advisories/new>

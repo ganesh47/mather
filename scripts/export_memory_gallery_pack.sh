@@ -64,6 +64,6 @@ try encoder.encode(credits).write(to: output.appendingPathComponent("attribution
 print("Exported version \(version): \(decks.reduce(0) { $0 + $1.cards.count }) cards and \(assets.count) images to \(output.path)")
 SWIFT
 swiftc "$repo_root/Domain/MemoryContent.swift" "$repo_root/Domain/MemoryGalleryTVRound.swift" \
-    "$repo_root/Domain/MemoryGalleryContentPack.swift" "$task_dir/main.swift" -o "$task_dir/export"
+    "$repo_root/Domain/MemoryGalleryContentPack.swift" "$repo_root/Domain/SignedContentRelease.swift" "$task_dir/main.swift" -o "$task_dir/export"
 "$task_dir/export" "${1:?Output directory required}" "${2:?Content version required}" "$repo_root" \
     "${3:-$repo_root/Content/MemoryGallery/pack.json}"
