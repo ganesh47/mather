@@ -2,6 +2,13 @@ name: Bug Report
 description: Something isn't working correctly
 labels: ["bug"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Use synthetic profiles and reproduction data.
+        Do not include child names, room photos, coordinates, signed feedback links,
+        credentials, device identifiers, or raw crash logs.
+        Report security or personal-data concerns [privately](https://github.com/ganesh47/mather/security/advisories/new).
   - type: textarea
     id: description
     attributes:
@@ -43,5 +50,6 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Crash Logs / Console Output
+      label: Sanitized Reproduction Details
+      description: Include only reviewed error messages or synthetic reproduction details. Keep raw diagnostics in App Store Connect or the private security report.
       render: text

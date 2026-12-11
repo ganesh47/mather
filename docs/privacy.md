@@ -5,7 +5,7 @@ layout: default
 
 # Mather Privacy Policy
 
-_Last updated: 2026-08-08_
+_Last updated: 2026-12-11_
 
 Mather is a children’s learning app in active development. This page describes the privacy posture of the current codebase and TestFlight-era app behavior.
 
