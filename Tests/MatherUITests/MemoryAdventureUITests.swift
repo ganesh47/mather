@@ -65,8 +65,6 @@ final class MemoryAdventureUITests: XCTestCase {
         // label verifies six pairs; every currently loaded card must be concealed.
         XCTAssertGreaterThan(cards.count, 0)
         XCTAssertEqual(cards.matching(NSPredicate(format: "label == 'Face down memory card'")).count, cards.count)
-        reveal(cards.element(boundBy: 0), in: app)
-        selectWithoutMovingBoard(cards.element(boundBy: 0), cards: cards)
         let hint = app.buttons["memory-hint"]
         reveal(hint, in: app)
         XCTAssertTrue(hint.isEnabled)
@@ -76,9 +74,14 @@ final class MemoryAdventureUITests: XCTestCase {
         reveal(cards.element(boundBy: 0), in: app)
         app.scrollViews.firstMatch.swipeUp()
         snapshot(app, "Memory-Builders-Flip-Challenge")
+        let revealed = cards.matching(NSPredicate(format: "label != 'Face down memory card'")).firstMatch
+        XCTAssertTrue(revealed.waitForNonExistence(timeout: 5))
+        reveal(cards.element(boundBy: 0), in: app)
+        selectWithoutMovingBoard(cards.element(boundBy: 0), cards: cards)
     }
 
     private func selectWithoutMovingBoard(_ card: XCUIElement, cards: XCUIElementQuery) {
+        XCTAssertTrue(card.isHittable, "The selected card must be visible before measuring the board")
         let frames = cards.allElementsBoundByIndex.map(\.frame)
         card.tap()
         let selected = cards.matching(NSPredicate(format: "label ENDSWITH %@", ", selected")).firstMatch
