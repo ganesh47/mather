@@ -76,7 +76,7 @@ final class MemoryAdventureUITests: XCTestCase {
         snapshot(app, "Memory-Builders-Flip-Challenge")
         let revealed = cards.matching(NSPredicate(format: "label != 'Face down memory card'")).firstMatch
         XCTAssertTrue(revealed.waitForNonExistence(timeout: 5))
-        reveal(cards.element(boundBy: 0), in: app)
+        reveal(cards.element(boundBy: 0), in: app, swipeDown: true)
         selectWithoutMovingBoard(cards.element(boundBy: 0), cards: cards)
     }
 
