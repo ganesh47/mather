@@ -3,8 +3,10 @@
 ## Changes and validation
 
 An isolated branch based on public main preserves the unrelated feature/release checkout.
-The linked app and content PRs must receive one independent approving review and pass CI;
-no app binary, version tag, App Store submission or content publication is performed here.
+The linked app and content PRs must pass required CI. Under the owner's approved
+sole-maintainer policy, the maintainer reviews diffs and test evidence without an
+independent human-approval requirement. This cutover does not publish an app binary,
+version tag, or App Store submission; signed-content PR #3 has been merged separately.
 
 - App content loaders authenticate Ed25519-signed descriptors, immutable manifest URLs,
   exact manifest digests and versions before parsing learning content. Cache restoration
