@@ -49,7 +49,7 @@ jobs:
   swift:
     name: Analyze Swift apps
     runs-on: macos-15
-    # Instrumented builds of both apps can exceed an hour on hosted runners.
+    # Keep a bounded budget for instrumented builds on hosted runners.
     timeout-minutes: 90
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
@@ -66,10 +66,22 @@ jobs:
           languages: swift
           build-mode: manual
           queries: security-extended
-      - name: Build both applications for security analysis
+      # GitHub recommends one architecture for Swift CodeQL. Keep both platforms
+      # without extracting every source file again for an x86_64 simulator build.
+      - name: Build iOS application for security analysis
         run: |
-          xcodebuild build -project Mather.xcodeproj -scheme Mather -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
-          xcodebuild build -project Mather.xcodeproj -scheme MatherTV -destination 'generic/platform=tvOS Simulator' CODE_SIGNING_ALLOWED=NO
+          xcodebuild build \
+            -project Mather.xcodeproj -scheme Mather \
+            -destination 'generic/platform=iOS Simulator' \
+            -showBuildTimingSummary \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
+      - name: Build tvOS application for security analysis
+        run: |
+          xcodebuild build \
+            -project Mather.xcodeproj -scheme MatherTV \
+            -destination 'generic/platform=tvOS Simulator' \
+            -showBuildTimingSummary \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
       - uses: github/codeql-action/analyze@2892aa5e19bbd11bc0cff5427e3b750a04d9e3c2
         with:
           category: /language:swift
