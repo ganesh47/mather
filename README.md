@@ -117,26 +117,31 @@ Keep these pages in sync whenever privacy-sensitive features change, especially 
 
 ## Release readiness notes
 
-The proposed [Xcode Cloud pull design](wiki/Specs/Xcode-Cloud-Release-Security.md)
-removes Apple credentials from GitHub and retains an Actions archive-status view
-using only `contents: read` and `checks: read`. Its observer and opt-in Cloud source
-gate are staged for review; the live release path below has not been switched.
-Archive status alone does not confirm TestFlight delivery.
+The [Xcode Cloud pull design](wiki/Specs/Xcode-Cloud-Release-Security.md) keeps Apple
+credentials out of GitHub runners. Apple watches protected version tags and owns
+signing/TestFlight post-actions; GitHub verifies source and observes native archive
+checks with only `contents: read` and `checks: read`. Native workflow cutover must be
+completed before using this release path; see the recorded live state in that spec.
 
-Before pushing a new version tag, prepare its exact Xcode Cloud trigger with
-`gh workflow run release.yml --ref main -f tag=v2.9.0 -f prepare_tag_only=true`
-(replace the version). Wait for the preparation run to succeed, then tag the reviewed
-merge commit and push that tag. Preparation changes only a single version tag condition;
-custom broader workflow conditions are preserved. The release job reuses the automatic
-build for that exact tag, retrieves signed iOS and tvOS exports, and confirms both
-platforms are `IN_BETA_TESTING`. A GitHub Release or a successful diagnostics-only run
-does not confirm TestFlight delivery.
+Confirm the release channel, version and review before creating its immutable `vX.Y.Z`
+tag on a reviewed main commit with passing build and security checks. The Cloud source
+gate must be enabled on the release workflow. GitHub's Release run shows both platform
+archive results and direct Cloud links. Its separately protected release-notes job has
+`contents: write`; it never receives an Apple key or signed IPA.
 
-If a tag's archive fails without a usable App Store export, retry it with
-`gh workflow run release.yml --ref main -f tag=v2.9.0 -f fresh_build=true`.
-The tag remains fixed; this requests another build rather than repeatedly recovering
-the failed run. An explicit `build_run_id` instead resumes that run after verifying its
-workflow and exact tag.
+To inspect or resume observation of an existing tag without starting an Apple build:
+
+```sh
+gh workflow run release.yml --ref main -f tag=v2.16.0
+```
+
+Retry a failed Apple build in Xcode Cloud using the same immutable tag. Do not move the
+tag or restore an Apple key in GitHub. A green archive status does not confirm version
+metadata, TestFlight processing, tester delivery or App Store approval; verify these
+in App Store Connect. External beta review/submission remains manual.
+
+Legacy local Apple API tools are retained for operator diagnostics, outside Actions.
+They must verify any resumed run's workflow and exact tag.
 
 - Recent build 104 crash-hardening work tightened delayed callback/lifecycle handling in Bond Blast and Angle Cannon/Targets flows.
 - Issue #912 Slice H polish routes country cards, fruit cards, and water cycle through the reusable gameplay-thread surface.

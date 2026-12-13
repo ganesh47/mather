@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r ci_scripts/testflight-feedback-requirements.txt
-      - run: python -m unittest ci_scripts.test_content_signing ci_scripts.test_feedback_privacy ci_scripts.test_verify_release_source ci_scripts.test_verify_cloud_release ci_scripts.test_xcode_cloud_status
+      - run: python -m unittest ci_scripts.test_content_signing ci_scripts.test_feedback_privacy ci_scripts.test_verify_release_source ci_scripts.test_verify_cloud_release ci_scripts.test_xcode_cloud_status ci_scripts.test_ci_credential_boundary
 
   secrets:
     name: Secret scan

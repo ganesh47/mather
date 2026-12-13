@@ -1,7 +1,7 @@
 # ADR-0019: Xcode Cloud pulls release source; Actions observes
 
 Date: 2026-12-13
-Status: Proposed — staged implementation; live publishing has not been switched
+Status: Accepted by owner for the credential-free cutover on 2026-12-13
 
 ## Context
 
@@ -16,19 +16,20 @@ iOS and tvOS archive checks. Its published permissions are contents/metadata/pul
 requests read, and checks/statuses write. These are vendor-defined integration
 permissions, not a personal access token to put into a build script.
 
-## Proposed decision
+## Decision
 
 1. Xcode Cloud uses its existing GitHub integration to pull immutable protected
    version tags. Keep signing and TestFlight post-actions inside Apple's service.
    Separate release archives from untrusted PR builds. Restrict release workflow
-   editing to the Account Holder. Keep the GitHub App's installation limited to
+   editing using Apple's native Admin/App Manager restriction. The UI does not offer
+   an Account-Holder-only workflow setting. Keep the GitHub App's installation limited to
    repositories actually needed by the owner's projects; do not broaden access.
 2. Before any release build tools run, an opt-in Cloud release gate requires an
    explicit semantic-version `CI_TAG`, the exact checked-out tag commit on public
    `main`, and successful GitHub Actions build/security checks for that commit.
    Public read requests need no stored GitHub token; API errors/rate limits stop
-   the release. Enable `MATHER_RELEASE_PULL_MODE=1` only on the release workflow
-   after this code is merged and the Cloud start conditions are reviewed.
+   the release. Set `MATHER_RELEASE_PULL_MODE=1` only on the dedicated release
+   workflow; keep that workflow paused until the merged code and settings are verified.
 3. An Actions status workflow watches Apple's existing GitHub checks with only
    `contents: read` and `checks: read` on its ephemeral `GITHUB_TOKEN`. It always
    executes code from protected `main`, never the monitored tag's scripts. Show
@@ -47,7 +48,7 @@ permissions, not a personal access token to put into a build script.
 
 ## Cutover sequence
 
-- Review/merge the staged gate and observer, then configure the enabled Cloud export
+- Review/merge the gate, observer and credential-consumer removal, then configure the paused Cloud export
   workflow (currently `Math & Play - CI TestFlight Export`) with only protected `v`
   tag changes, the opt-in gate, and the intended TestFlight post-actions. Preserve
   the monitored workflow name or update the observer's allowlist in a reviewed PR.
@@ -55,13 +56,16 @@ permissions, not a personal access token to put into a build script.
   The gate rejects a missing tag even for manual builds. Owner-created tags are
   the publication approval boundary; GitHub environment approval cannot gate an
   Apple build that has already started independently.
-- Remove the Apple orchestration jobs from `release.yml`, replace the API poller
-  with the read-only monitor, and keep both public-feedback workflows disabled.
-  Keep a GitHub release-notes job separately scoped to `contents: write` only if
-  release publication remains required; the monitor never needs that permission.
-- After an explicitly approved version proves native build, post-actions and
-  Actions visibility, remove the repository/environment Apple private-key secrets.
-  Disable any other credential consumer first. Revoke unused Apple keys only after
+- `release.yml` now verifies source and calls the reusable read-only monitor. The
+  old poller calls that same monitor, and both public-feedback workflow files are
+  retired. GitHub release notes retain a separate protected `contents: write` job;
+  manual status rechecks do not publish notes unless explicitly selected.
+- Verify that the merged workflows have no Apple credential consumer, run the
+  Actions observer on historical native checks, and verify the saved paused Cloud
+  configuration. Then remove repository/environment Apple credential secrets before
+  re-enabling native release starts. A new public release is not needed to prove
+  the credential boundary; the next owner-approved version validates actual delivery.
+  Revoke unused Apple keys only after
   checking other repositories/tools; the old generic CI keys may be shared.
 - A replacement Developer key named `Mather TestFlight Release` was created while
   investigating migration, but has not been installed in GitHub. Prefer revoking
