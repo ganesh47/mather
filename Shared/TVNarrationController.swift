@@ -23,10 +23,10 @@ final class TVNarrationController {
     @ObservationIgnored private var focusGeneration = 0
     @ObservationIgnored private var protectsAnnouncement = false
 
-    convenience init() {
+    convenience init(defaults: UserDefaults = .standard) {
         let speech = SpeechService()
         self.init(
-            speak: { speech.speak($0, enabled: true) },
+            speak: { speech.speak($0, enabled: defaults.object(forKey: "feature.audioEnabled") == nil || defaults.bool(forKey: "feature.audioEnabled")) },
             stop: { speech.stop() },
             isSpeaking: { speech.isSpeaking },
             voiceOverRunning: { UIAccessibility.isVoiceOverRunning }

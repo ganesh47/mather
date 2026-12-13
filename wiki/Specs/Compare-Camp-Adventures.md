@@ -4,7 +4,9 @@ Implemented scope: tvOS Compare Camp, personal/family distribution. Date: 2026-1
 
 ## Experience
 
-Choose one of 24 camps in six regions, then a trail and a quantity range. The six trails are Camp Adventure, Find More, Find Fewer, Make a Match, How Many Extra, and Number Signs. Little Steps uses 0-5; Growing Explorer uses 0-10; Big Adventure uses 0-20. This creates 432 camp/trail/size combinations without locking content behind performance.
+Choose one of 24 camps in six regions, then Start exploring. The ready screen shows the selected trail and quantity range alongside the camp guide, with Start exploring focused. A fresh session starts with Camp Adventure and Little Steps. Play options opens the full trail and group-size choices; Ready to play returns to the summary with those selections intact. Choosing another camp closes the options while keeping the session's selected trail and size.
+
+The six trails are Camp Adventure, Find More, Find Fewer, Make a Match, How Many Extra, and Number Signs. Little Steps uses 0-5; Growing Explorer uses 0-10; Big Adventure uses 0-20. This creates 432 camp/trail/size combinations without locking content behind performance.
 
 The eight-stop adventure starts with two manipulable matching tasks, then picture comparisons for more/fewer, two symbolic comparisons, and transfer into another region. Difference and Number Signs practice also begin with manipulable matching. Every trail has a finite end, a celebration, replay with a changed seed, and a choice of another camp.
 

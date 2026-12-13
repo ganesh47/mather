@@ -187,9 +187,10 @@ struct MemoryPairsTVView: View {
                             present("Look for the two glowing cards.")
                         }
                     }
-                    if let animal = visibleExplored {
-                        action("Explore \(animal.canonicalName)", id: "explore") { explore(animal) }
+                    action(visibleExplored.map { "Explore \($0.canonicalName)" } ?? "Explore a picture", id: "explore") {
+                        if let animal = visibleExplored { explore(animal) }
                     }
+                    .disabled(visibleExplored == nil)
                 }
                 action("Adventure options", id: "options") {
                     suspendRound(reason: .options)

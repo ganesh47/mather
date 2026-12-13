@@ -5,9 +5,9 @@ layout: default
 
 # Mather Privacy Policy
 
-_Last updated: 2026-08-08_
+_Last updated: 2026-12-13_
 
-Mather is a children’s learning app in active development. This page describes the privacy posture of the current codebase and TestFlight-era app behavior.
+Mather is a children's learning app for iPhone, iPad, and Apple TV. Activities and available sensors differ by platform. This policy describes the release candidate being prepared for public distribution.
 
 ## Short version
 
@@ -32,6 +32,8 @@ Mather may save local data so a child can resume play and a parent can review pr
 
 This data is stored locally on the device using Apple platform storage such as SwiftData/UserDefaults in the current codebase.
 
+Apple device backups may include app data, depending on device settings. Deleting the app removes its local data; restoring a device backup may restore that data. Mather does not provide account-based or cross-device progress synchronization.
+
 ## Sensors and permissions
 
 Some activities can use device capabilities to make learning physical and playful:
@@ -47,9 +49,13 @@ When a sensor is unavailable, disabled, or permission-gated, Mather aims to prov
 
 ## Network and third parties
 
-The current app code is designed around local gameplay and local persistence. The repository uses GitHub, Xcode Cloud, and App Store Connect/TestFlight for development, CI, release, and tester feedback workflows.
+Gameplay and learning records are local. The iPhone/iPad app checks a public GitHub-hosted learning-content feed, and Apple TV Memory Gallery checks a public GitHub-hosted picture feed. Both can download updated content and artwork over HTTPS. These requests do not include child nicknames, profiles, photos, locations, learning records, or gameplay events. GitHub receives ordinary connection information, including the device's IP address, under its own privacy practices. Bundled games remain available offline, and a failed content update keeps the last usable content. Downloaded packs stay in local app storage on the relevant device.
+
+The repository uses GitHub, Xcode Cloud, and App Store Connect/TestFlight for development, CI, release, and tester feedback workflows. Those development services do not receive the app's local child profiles or learning telemetry from Mather.
 
 On supported devices, Mather may use Apple's on-device Foundation Models framework to rewrite an embedded Memory Match description in simpler child-friendly language. The prompt contains only Mather's bundled card name, curated description, and curated facts. Prompts, model transcripts, and generated descriptions are not sent to Mather servers, included in Mather telemetry, or persisted by Mather. If the model is unavailable or its output does not pass Mather's checks, the app keeps the embedded description.
+
+Parents can turn off Smart card descriptions in Settings. The Apple TV edition does not use this feature or request camera, microphone, or location access.
 
 TestFlight and App Store Connect may collect crash reports, diagnostics, and tester feedback under Apple’s terms and privacy practices. Public GitHub issues intentionally avoid raw crash payloads, tester identity/contact details, exact device identifiers, and signed Apple feedback URLs.
 
@@ -64,7 +70,13 @@ Mather is intended for children and is built with a conservative privacy posture
 - parent-facing controls for saved progress and feature toggles;
 - local-first learning records.
 
-Parents can clear saved summaries and telemetry for the active child profile from in-app settings where supported by the current build.
+On iPhone and iPad, the confirmed **Clear session history** action in parent Settings removes the selected child's summaries, game scores, telemetry, fact-practice and gameplay review records, thread sessions, guided quest checkpoints, Explorer and Angle progress, parent offscreen reports, and companion assignment. Other child profiles and shared Room Quest station setup are preserved. Anonymous consumed mission receipts remain so a consumed assignment cannot be replayed. If a stored report or checkpoint cannot be read safely, the app preserves it and explains the recovery/deletion options.
+
+Parent reports and companion assignments are local data. A parent may intentionally share a companion assignment; recipients receive the information in that assignment. Mather does not automatically synchronize child learning history between devices.
+
+Room Quest reference photos and place coordinates are shared room setup rather than per-child learning records. Deleting the app removes that local setup as well. Apple TV family controls offer learning-data deletion. Deleting the Apple TV app also removes local passports and downloaded packs.
+
+Privacy information and bundled artwork credits are available offline in **Settings → Read privacy information** on iPhone/iPad, and **Privacy & About** on the Apple TV launcher.
 
 ## Changes
 
@@ -72,6 +84,8 @@ This policy may change as Mather evolves. Material privacy changes should be ref
 
 ## Contact
 
-For privacy questions or bug reports, open an issue in the repository:
+For privacy or security concerns involving personal information, use the private security reporting form. Public bug reports must use synthetic data:
 
-<https://github.com/ganesh47/mather/issues>
+<https://github.com/ganesh47/mather/security/advisories/new>
+
+For ordinary bug reports, use synthetic data in public GitHub issues. Do not include child names, photos, exact locations, raw diagnostics, or other private information.

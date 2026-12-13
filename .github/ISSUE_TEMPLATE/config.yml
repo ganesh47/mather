@@ -1,0 +1,4 @@
+contact_links:
+  - name: Private security or personal-data concern
+    url: https://github.com/ganesh47/mather/security/advisories/new
+    about: Report vulnerabilities or sensitive information privately; do not attach them to a public bug report.

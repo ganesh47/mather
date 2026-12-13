@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -53,7 +54,7 @@ class APIRequestError(RuntimeError):
         self.url = url
         self.code = code
         self.details = details
-        super().__init__(f"{method} {url} failed: {code} {details}")
+        super().__init__(f"{method} request failed with HTTP {code}")
 
 
 def require_env(name: str) -> str:
@@ -267,356 +268,52 @@ def list_existing_feedback_ids(config: Config) -> set[str]:
     return set(list_existing_feedback_issues(config))
 
 
+def safe_feedback_id(value: Any) -> str:
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", value):
+        raise ValueError("Invalid feedback reference")
+    return value
+
+
+def safe_version(value: Any) -> str:
+    return value if isinstance(value, str) and re.fullmatch(r"[0-9]+(?:\.[0-9]+){0,3}", value) else "unknown"
+
+
 def build_issue_title(feedback: dict[str, Any], kind: str) -> str:
-    feedback_id = feedback["id"]
+    if kind not in {"crash", "screenshot"}:
+        raise ValueError("Unsupported feedback kind")
+    feedback_id = safe_feedback_id(feedback["id"])
     build = get_related_resource(feedback, "build") or {}
-    build_attrs = build.get("attributes", {})
-    build_number = first_non_empty(build_attrs.get("version"))
-    title = f"TestFlight {kind} feedback {feedback_id}"
-    if build_number:
-        title += f" (build {build_number})"
-    return title
-
-
-def redact_for_privacy(value: Any) -> str | None:
-    if not isinstance(value, str):
-        return None
-    trimmed = value.strip()
-    if not trimmed:
-        return None
-    lowered = trimmed.lower()
-    if "@" in trimmed or any(token in lowered for token in ["iphone", "ipad", "ios ", "ipados", "device", "serial", "identifier", "email"]):
-        return "_redacted for privacy_"
-    return trimmed
-
-
-def extract_metadata(attrs: dict[str, Any], build_attrs: dict[str, Any]) -> dict[str, str]:
-    metadata = {
-        "iOS version": first_non_empty(
-            attrs.get("osVersion"),
-            attrs.get("operatingSystemVersion"),
-            attrs.get("deviceOsVersion"),
-        ) or "_unknown_",
-        "Device model": redact_for_privacy(
-            first_non_empty(
-                attrs.get("deviceModel"),
-                attrs.get("deviceClass"),
-                attrs.get("deviceType"),
-            )
-        ) or "_unknown_",
-        "Locale": first_non_empty(attrs.get("locale"), attrs.get("language")) or "_unknown_",
-        "App version": first_non_empty(attrs.get("appVersion"), build_attrs.get("appVersionString")) or "_unknown_",
-        "Build number": first_non_empty(build_attrs.get("version"), attrs.get("buildVersion")) or "_unknown_",
-    }
-    return metadata
-
-
-def summarize_crash_context(attrs: dict[str, Any]) -> list[str]:
-    lines: list[str] = []
-
-    crash_type = first_non_empty(
-        attrs.get("crashType"),
-        attrs.get("type"),
-        attrs.get("exceptionType"),
-    )
-    if crash_type:
-        lines.append(f"- Crash type: `{crash_type}`")
-
-    signal = first_non_empty(attrs.get("signal"), attrs.get("exceptionSignal"))
-    if signal:
-        lines.append(f"- Signal: `{signal}`")
-
-    fault_module = redact_for_privacy(
-        first_non_empty(attrs.get("faultingModule"), attrs.get("bundleIdentifier"))
-    )
-    if fault_module:
-        lines.append(f"- Faulting module: {fault_module}")
-
-    incident = redact_for_privacy(first_non_empty(attrs.get("incidentId"), attrs.get("diagnosticId")))
-    if incident:
-        lines.append(f"- Crash incident id: {incident}")
-
-    if not lines:
-        lines.append("- Apple did not expose structured crash fields in this payload beyond the submission record.")
-
-    return lines
-
-
-def fetch_crash_log_text(config: Config, feedback_id: str) -> str | None:
-    """Fetch a beta feedback crash log when App Store Connect exposes one."""
-    endpoints = [
-        f"/v1/betaFeedbackCrashSubmissions/{feedback_id}/crashLog",
-    ]
-    for endpoint in endpoints:
-        try:
-            response = asc_get(config, endpoint)
-        except RuntimeError as exc:
-            print(f"Crash log unavailable for feedback {feedback_id}: {exc}")
-            continue
-        data = response.get("data") if isinstance(response, dict) else None
-        if not isinstance(data, dict):
-            continue
-        attrs = data.get("attributes", {})
-        log_text = first_non_empty(
-            attrs.get("logText"),
-            attrs.get("text"),
-            attrs.get("content"),
-        )
-        if log_text:
-            return log_text
-    return None
-
-
-def _sanitize_crash_log_fragment(value: str) -> str:
-    """Keep crash snippets useful while dropping addresses/UUID-like values."""
-    import re
-
-    sanitized = re.sub(r"0x[0-9A-Fa-f]+", "0x…", value.strip())
-    sanitized = re.sub(
-        r"\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\b",
-        "<uuid>",
-        sanitized,
-    )
-    sanitized = re.sub(r"/[^\s]+", "<path>", sanitized)
-    return sanitized[:240]
-
-
-def summarize_crash_log_text(log_text: str, app_module: str = "Mather") -> list[str]:
-    """Return a privacy-safe, short crash summary from raw ASC crash log text.
-
-    The raw log can contain device and tester-adjacent diagnostics, so only
-    exception/termination lines and the first app-module stack frames are kept.
-    """
-    lines = [line.rstrip() for line in log_text.splitlines()]
-    summary: list[str] = []
-
-    for prefix in ["Exception Type:", "Exception Codes:", "Termination Reason:"]:
-        match = next((line for line in lines if line.strip().startswith(prefix)), None)
-        if match:
-            summary.append(f"- {prefix[:-1]}: `{_sanitize_crash_log_fragment(match.split(':', 1)[1])}`")
-
-    crashed_thread = next(
-        (line.strip() for line in lines if line.strip().lower().startswith("thread") and "crashed" in line.lower()),
-        None,
-    )
-    if crashed_thread:
-        summary.append(f"- Crashed thread: `{_sanitize_crash_log_fragment(crashed_thread)}`")
-
-    app_frames: list[str] = []
-    for line in lines:
-        stripped = line.strip()
-        # Only keep actual numeric stack frames, not process metadata such as
-        # "Process: Mather", "Path:", "Identifier:", or binary image lines.
-        parts = stripped.split()
-        if len(parts) < 4 or not parts[0].isdigit() or parts[1] != app_module:
-            continue
-        frame_no = parts[0]
-        module = parts[1]
-        symbol = " ".join(parts[3:])
-        app_frames.append(f"  - frame {frame_no} `{module}`: `{_sanitize_crash_log_fragment(symbol)}`")
-        if len(app_frames) >= 6:
-            break
-
-    if app_frames:
-        summary.append("- Top app frames:")
-        summary.extend(app_frames)
-
-    return summary
+    version = safe_version(build.get("attributes", {}).get("version"))
+    return f"TestFlight {kind} feedback {feedback_id} (build {version})"
 
 
 def build_crash_log_summary_section(config: Config, feedback_id: str) -> list[str]:
-    log_text = fetch_crash_log_text(config, feedback_id)
-    if not log_text:
-        return []
-    summary = summarize_crash_log_text(log_text)
-    if not summary:
-        return []
-    return [
-        "## Privacy-safe crash log summary",
-        "<!-- ASC Crash Log Summary -->",
-        *summary,
-        "",
-        "Raw App Store Connect crash diagnostics are intentionally not copied into GitHub.",
-        "",
-    ]
+    # Never fetch or transform private crash logs for publication.
+    return ["Crash diagnostics are available privately in App Store Connect."]
 
 
-def _crash_log_summary_text(section: list[str]) -> str:
-    return "\n".join(section).rstrip()
-
-
-def _replace_existing_crash_log_summary(body: str, replacement: str) -> str | None:
-    heading = "## Privacy-safe crash log summary"
-    marker = "<!-- ASC Crash Log Summary -->"
-    start = body.find(heading)
-    if start == -1 or marker not in body[start:]:
-        return None
-
-    next_heading = body.find("\n## ", start + len(heading))
-    if next_heading == -1:
-        return body[:start].rstrip() + "\n\n" + replacement + "\n"
-    return body[:start].rstrip() + "\n\n" + replacement + "\n" + body[next_heading:]
-
-
-def _has_feature_level_app_frame(summary_text: str) -> bool:
-    feature_tokens = [
-        "AngleCannon",
-        "MotionService",
-        "GameplayStage",
-        "AppModel",
-        "LabView",
-        "BondBlast",
-        "SoundDetection",
-    ]
-    return any(token in summary_text for token in feature_tokens)
-
-
-def _summary_should_refresh(existing: str, replacement: str) -> bool:
-    if existing.strip() == replacement.strip():
-        return False
-    # Prefer a refreshed summary when Apple/Xcode later exposes symbolicated
-    # feature frames. This lets an issue like #1097 move from app-entry-only
-    # frames to actionable frames without copying the raw crash log.
-    return _has_feature_level_app_frame(replacement) or not _has_feature_level_app_frame(existing)
-
-
-def update_existing_crash_issue_if_possible(
-    config: Config,
-    *,
-    feedback: dict[str, Any],
-    issue: dict[str, Any],
-) -> bool:
-    if issue.get("state") != "open":
-        return False
-    body = issue.get("body") or ""
-    section = build_crash_log_summary_section(config, feedback["id"])
-    if not section:
-        return False
-
-    summary_text = _crash_log_summary_text(section)
-    existing_replaced = _replace_existing_crash_log_summary(body, summary_text)
-    action = "with"
-    if existing_replaced is None:
-        updated_body = body.rstrip() + "\n\n" + summary_text + "\n"
-    else:
-        if not _summary_should_refresh(body, summary_text):
-            return False
-        updated_body = existing_replaced
-        action = "with refreshed"
-
-    github_request(
-        config,
-        f"/repos/{config.github_repository}/issues/{issue['number']}",
-        method="PATCH",
-        payload={"body": updated_body},
-    )
-    print(f"Updated issue #{issue['number']} {action} privacy-safe crash log summary")
-    return True
+def update_existing_crash_issue_if_possible(config: Config, *, feedback: dict[str, Any],
+                                             issue: dict[str, Any]) -> bool:
+    # Historical issues are remediated by the explicit, separately reviewed scrubber.
+    # Do not republish diagnostics into existing public issues or comments.
+    return False
 
 
 def build_issue_body(config: Config, feedback: dict[str, Any], kind: str) -> str:
-    attrs = feedback.get("attributes", {})
+    """Publish an allowlist of references, never user text, images, URLs or diagnostics."""
+    if kind not in {"crash", "screenshot"} or not re.fullmatch(r"[0-9]+", config.asc_app_id):
+        raise ValueError("Invalid feedback kind or app ID")
+    feedback_id = safe_feedback_id(feedback["id"])
     build = get_related_resource(feedback, "build") or {}
-    build_attrs = build.get("attributes", {})
-
-    submitted_at = first_non_empty(
-        attrs.get("submittedDate"),
-        attrs.get("createdDate"),
-    )
-    comment = redact_for_privacy(
-        first_non_empty(
-            attrs.get("comment"),
-            attrs.get("notes"),
-        )
-    )
-    build_version = first_non_empty(
-        build_attrs.get("version"),
-        attrs.get("buildVersion"),
-    )
-    app_version = first_non_empty(attrs.get("appVersion"))
-    metadata = extract_metadata(attrs, build_attrs)
-    build_uploaded_at = first_non_empty(build_attrs.get("uploadedDate"))
-    screenshots = attrs.get("screenshots") or []
-    screenshot_count = len(screenshots)
-    asc_link = (
-        f"https://appstoreconnect.apple.com/apps/{config.asc_app_id}/testflight/ios"
-    )
-
-    lines = [
-        f"New TestFlight {kind} feedback was pulled from App Store Connect.",
-        "",
-        "## Summary",
-        f"- Feedback kind: `{kind}`",
-        f"- ASC Feedback ID: {feedback['id']}",
-        f"- App Apple ID: `{config.asc_app_id}`",
-        f"- Submitted: {submitted_at or '_unknown_'}",
-        f"- App version: {app_version or '_unknown_'}",
-        f"- Build number: {build_version or '_unknown_'}",
-        f"- Build uploaded: {build_uploaded_at or '_unknown_'}",
-        f"- Screenshot count: {screenshot_count if kind == 'screenshot' else 0}",
-        f"- App Store Connect: {asc_link}",
-        "",
-        "## Minimum metadata",
-        f"- iOS version: {metadata['iOS version']}",
-        f"- Device model: {metadata['Device model']}",
-        f"- Locale: {metadata['Locale']}",
-        f"- App version: {metadata['App version']}",
-        f"- Build number: {metadata['Build number']}",
-        "",
-        "## Feedback",
-        comment or "_No tester comment included in API payload._",
-        "",
-    ]
-
-    if kind == "crash":
-        lines.extend([
-            "## Crash context",
-            *summarize_crash_context(attrs),
-            "",
-            "## Triage prompts",
-            "- Confirm the minimum metadata block is populated before deeper enrichment.",
-            "- Reproduce on the same build number before code changes.",
-            "- Compare the crash time against recent telemetry or UI flow changes.",
-            "- Pull full crash details from App Store Connect locally rather than copying raw diagnostics into GitHub.",
-            "",
-        ])
-        lines.extend(build_crash_log_summary_section(config, feedback["id"]))
-
-    if kind == "screenshot":
-        lines.extend([
-            "## Enrichment prompts",
-            "- Confirm the minimum metadata block is populated before product triage.",
-            "- Use the screenshot plus build number/iOS version to compare against current shipped UI.",
-            "",
-        ])
-
-    if kind == "screenshot" and screenshots:
-        lines.extend(["## Screenshots"])
-        for index, screenshot in enumerate(screenshots, start=1):
-            screenshot_url = screenshot.get("url")
-            if not screenshot_url:
-                continue
-            lines.extend(
-                [
-                    f"### Screenshot {index}",
-                    f"![TestFlight feedback screenshot {index}]({screenshot_url})",
-                    "",
-                ]
-            )
-
-    lines.extend(
-        [
-        "## Privacy",
-        "GitHub issues intentionally omit raw TestFlight payloads, tester identity/contact fields, exact device identifiers, and full crash diagnostics.",
-        "For crash submissions, only minimal triage-safe metadata should appear here; inspect the full Apple record inside App Store Connect when deeper debugging is required.",
-        "Screenshots embedded here use temporary signed Apple feedback URLs and may expire.",
-        "Review the linked item in App Store Connect for the original feedback record.",
-        "",
-        "<!-- ASC Feedback Sync -->",
-        f"<!-- ASC Feedback ID: {feedback['id']} -->",
-        ]
-    )
-    return "\n".join(lines)
+    version = safe_version(build.get("attributes", {}).get("version"))
+    return "\n".join([
+        f"TestFlight {kind} feedback is available privately in App Store Connect.", "",
+        f"- Build number: {version}",
+        f"- App Store Connect: https://appstoreconnect.apple.com/apps/{config.asc_app_id}/testflight/ios", "",
+        "Tester comments, screenshots, signed URLs, device metadata and crash diagnostics are never copied into this public issue.",
+        "A maintainer may add a reviewed reproduction using synthetic data.", "",
+        "<!-- ASC Feedback Sync -->", f"<!-- ASC Feedback ID: {feedback_id} -->",
+    ])
 
 
 def create_issue(config: Config, title: str, body: str, labels: list[str]) -> dict[str, Any]:

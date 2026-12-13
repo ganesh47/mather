@@ -6,11 +6,11 @@
 
 ## Project
 
-**Mather** — iPadOS SwiftUI math learning app for a 5-year-old.
+**Mather** — SwiftUI learning playground for iPhone, iPad, and Apple TV, originally built for a 5-year-old.
 - Repo: `ganesh47/mather`
-- Distribution: **personal/family only** — sideloaded via Xcode USB/WiFi. No App Store.
+- Distribution: TestFlight/Xcode Cloud workflows exist; public release preparation is underway. The original family-only decision in ADR-0002 is historical. Public channel, version, review, and submission must be confirmed before publishing.
 - Docs: wiki at `wiki/` (Research, Specs, ADRs) → auto-synced to GitHub wiki on push to main
-- Issue #1: research complete. Issue #10: VS1 spec. VS1 ("Make & Break to 10") is the active milestone.
+- Make & Break remains the foundational CPA flow; Explorer Lab, reusable gameplay threads, and TV games are also implemented. See `wiki/Specs/Public-Release-Readiness.md` for the release review.
 
 ## Stack
 
@@ -47,7 +47,7 @@ wiki/           Research/, Specs/, ADRs/ — synced to GitHub wiki
 
 - `main` = trunk, always releasable
 - Branches: `<type>/<short-slug>`, max 2 days old, then merge or drop
-- PRs: squash-merge, CI must pass, 1 review
+- PRs: squash-merge; required CI and security checks must pass. The sole maintainer reviews the diff and test evidence; independent human approval is not required.
 - Feature flags in `FeatureFlagService` gate incomplete work; `verticalSlice1Enabled` gates VS1
 - No release branches; tags mark releases
 
@@ -83,7 +83,7 @@ xcodebuild test \
   CODE_SIGNING_ALLOWED=NO
 ```
 
-Current suite: `ProblemGeneratorTests`, `SliceStateMachineTests`, `VerticalSliceEngineTests` — 4 tests, all passing.
+The unit suite now covers engines, content, progress, persistence, sensors, profiles, and release resources (801 Swift Testing tests plus XCTest coverage at the release review). UI tests cover compact layouts, activity routes, parent controls, and Apple TV remote flows. Use an available simulator from `xcrun simctl list devices available` when the example device is unavailable.
 
 ## Research & Spec Process
 

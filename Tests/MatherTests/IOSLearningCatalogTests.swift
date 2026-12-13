@@ -68,7 +68,7 @@ struct IOSLearningCatalogTests {
         }
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
-        let store = IOSLearningContentStore(root: root, fetch: { url, _ in
+        let store = ContentSigningTestSupport.iosStore(root: root, fetch: { url, _ in
             guard url.pathExtension == "json" else { throw URLError(.resourceUnavailable) }
             return bytes
         })
@@ -97,7 +97,7 @@ struct IOSLearningCatalogTests {
         }
         try Data(directory.lastPathComponent.utf8).write(to: root.appendingPathComponent("active"))
         try Data(directory.lastPathComponent.utf8).write(to: root.appendingPathComponent("pending"))
-        let restored = IOSLearningContentStore(root: root, fetch: { _, _ in throw URLError(.notConnectedToInternet) })
+        let restored = ContentSigningTestSupport.iosStore(root: root, fetch: { _, _ in throw URLError(.notConnectedToInternet) })
         #expect(restored.catalog == .bundled)
         #expect(restored.assetURLs.isEmpty)
         restored.activatePending()
@@ -116,7 +116,7 @@ struct IOSLearningCatalogTests {
         let bundled = IOSLearningCatalog.bundled
         let update = IOSLearningCatalog(schemaVersion: 1, contentVersion: bundled.contentVersion + 1, decks: bundled.decks, threads: bundled.threads, assets: [])
         let manifest = try JSONEncoder().encode(update)
-        let store = IOSLearningContentStore(root: root, fetch: { _, _ in manifest })
+        let store = ContentSigningTestSupport.iosStore(root: root, fetch: { _, _ in manifest })
         let sessionSnapshot = store.catalog
         await store.refresh(from: URL(string: "https://example.com/ios/catalog.json")!, canActivate: { false })
         #expect(store.catalog.contentVersion == bundled.contentVersion)
@@ -124,7 +124,7 @@ struct IOSLearningCatalogTests {
         store.activatePending()
         #expect(store.catalog == update)
         #expect(sessionSnapshot.contentVersion == bundled.contentVersion)
-        let offline = IOSLearningContentStore(root: root, fetch: { _, _ in throw URLError(.notConnectedToInternet) })
+        let offline = ContentSigningTestSupport.iosStore(root: root, fetch: { _, _ in throw URLError(.notConnectedToInternet) })
         #expect(offline.catalog == update)
         await offline.refresh(from: URL(string: "https://example.com/ios/catalog.json")!)
         #expect(offline.catalog == update)
@@ -136,7 +136,7 @@ struct IOSLearningCatalogTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let bundled = IOSLearningCatalog.bundled
         var response = Data("{bad-json}".utf8)
-        let store = IOSLearningContentStore(root: root, fetch: { url, _ in
+        let store = ContentSigningTestSupport.iosStore(root: root, fetch: { url, _ in
             if url.pathExtension == "png" { throw URLError(.cannotFindHost) }
             return response
         })
@@ -159,7 +159,7 @@ struct IOSLearningCatalogTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let bundled = IOSLearningCatalog.bundled
         var version = bundled.contentVersion + 2
-        let store = IOSLearningContentStore(root: root, fetch: { _, _ in
+        let store = ContentSigningTestSupport.iosStore(root: root, fetch: { _, _ in
             try JSONEncoder().encode(IOSLearningCatalog(schemaVersion: 1, contentVersion: version,
                 decks: bundled.decks, threads: bundled.threads, assets: []))
         })
@@ -187,7 +187,7 @@ struct IOSLearningCatalogTests {
             sha256: SHA256.hash(data: artwork).map { String(format: "%02x", $0) }.joined())
         let bundled = IOSLearningCatalog.bundled
         var version = bundled.contentVersion + 1
-        let store = IOSLearningContentStore(root: root, fetch: { url, _ in
+        let store = ContentSigningTestSupport.iosStore(root: root, fetch: { url, _ in
             if url.pathExtension == "png" { return artwork }
             return try JSONEncoder().encode(IOSLearningCatalog(schemaVersion: 1, contentVersion: version,
                 decks: bundled.decks, threads: bundled.threads, assets: version == bundled.contentVersion + 1 ? [asset] : []))
@@ -200,7 +200,7 @@ struct IOSLearningCatalogTests {
         #expect(store.catalog.contentVersion == bundled.contentVersion + 2)
         #expect(store.assetURL(named: asset.id) == nil)
         try IOSLearningContentStore.validateArtwork(Data(contentsOf: pausedImage), asset: asset)
-        let restored = IOSLearningContentStore(root: root)
+        let restored = ContentSigningTestSupport.iosStore(root: root)
         #expect(restored.catalog.contentVersion == bundled.contentVersion + 2)
         #expect(FileManager.default.fileExists(atPath: pausedImage.path))
     }
@@ -217,7 +217,7 @@ struct IOSLearningCatalogTests {
         try encoded.write(to: directory.appendingPathComponent("pack.json"))
         try Data(directory.lastPathComponent.utf8).write(to: root.appendingPathComponent("active"))
         try Data(directory.lastPathComponent.utf8).write(to: root.appendingPathComponent("pending"))
-        let restored = IOSLearningContentStore(root: root)
+        let restored = ContentSigningTestSupport.iosStore(root: root)
         #expect(restored.catalog == bundled)
         #expect(restored.assetURLs.isEmpty)
         #expect(try Data(contentsOf: directory.appendingPathComponent("pack.json")) == encoded)

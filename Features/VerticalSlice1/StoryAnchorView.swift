@@ -42,6 +42,7 @@ struct StoryAnchorView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("story-anchor-card")
     }
 }

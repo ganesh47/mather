@@ -7,6 +7,7 @@ struct SettingsView: View {
     let summaries: [StoredSessionSummary]
     let gameSessions: [StoredGameSession]
 
+    @State private var showingPrivacy = false
     @State private var showingClearConfirmation = false
     @State private var showingReportDeletion = false
     @State private var showingQuestDeletion = false
@@ -18,7 +19,10 @@ struct SettingsView: View {
     private var audioBinding: Binding<Bool> {
         Binding(
             get: { appModel.featureFlags.audioEnabled },
-            set: { appModel.featureFlags.audioEnabled = $0 }
+            set: {
+                appModel.featureFlags.audioEnabled = $0
+                if !$0 { appModel.speechService.stop() }
+            }
         )
     }
 
@@ -40,6 +44,13 @@ struct SettingsView: View {
         Binding(
             get: { appModel.featureFlags.soundReactionEnabled },
             set: { appModel.featureFlags.soundReactionEnabled = $0 }
+        )
+    }
+
+    private var smartDescriptionsBinding: Binding<Bool> {
+        Binding(
+            get: { appModel.featureFlags.memoryCardAppleIntelligenceEnabled },
+            set: { appModel.featureFlags.memoryCardAppleIntelligenceEnabled = $0 }
         )
     }
 
@@ -67,6 +78,7 @@ struct SettingsView: View {
                             profilesCard
                             historySummaryCard
                             dataResetCard
+                            privacyCard
                             if appModel.featureFlags.testModeEnabled {
                                 smokeTestCard
                             }
@@ -77,6 +89,7 @@ struct SettingsView: View {
                             profilesCard
                             historySummaryCard
                             dataResetCard
+                            privacyCard
                             if appModel.featureFlags.testModeEnabled {
                                 smokeTestCard
                             }
@@ -100,6 +113,7 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity)
             }
         }
+        .sheet(isPresented: $showingPrivacy) { AppPrivacyView() }
         .alert("Clear this child's learning data?", isPresented: $showingClearConfirmation) {
             Button("Cancel", role: .cancel) {}
             Button("Clear", role: .destructive) {
@@ -174,12 +188,14 @@ struct SettingsView: View {
                         .tint(MatherTheme.accent)
                     Toggle("Haptics", isOn: hapticsBinding)
                         .tint(MatherTheme.accent)
+                    Toggle("Smart card descriptions", isOn: smartDescriptionsBinding)
+                        .tint(MatherTheme.accent)
                 }
 
                 settingsSection(title: "Advanced controls", systemImage: "slider.horizontal.3") {
                     VS1ToggleRow(
                         title: "Motion controls",
-                        subtitle: "Lets the child wave the iPad to celebrate correct answers.",
+                        subtitle: "Uses tilt and shake in supported games and celebrations.",
                         isOn: motionBinding
                     )
                     VS1ToggleRow(
@@ -217,10 +233,11 @@ struct SettingsView: View {
                 profileInputLayout
 
                 Button("Add profile") {
-                    appModel.profileStore.addProfile(name: newProfileName, emoji: newProfileEmoji)
+                    appModel.profileStore.addProfile(name: newProfileName.trimmingCharacters(in: .whitespacesAndNewlines), emoji: newProfileEmoji)
                     newProfileName = ""
                 }
                 .buttonStyle(PrimaryActionButtonStyle())
+                .disabled(newProfileName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityIdentifier("settings-add-profile")
             }
         }
@@ -258,6 +275,9 @@ struct SettingsView: View {
         Group {
             TextField("New profile name", text: $newProfileName)
                 .textFieldStyle(.roundedBorder)
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
+                .onChange(of: newProfileName) { _, value in newProfileName = String(value.prefix(20)) }
 
             Picker("Emoji", selection: $newProfileEmoji) {
                 ForEach(KidProfileStore.emojiChoices, id: \.self) { emoji in
@@ -330,6 +350,24 @@ struct SettingsView: View {
                             .accessibilityIdentifier("settings-delete-all-quest-checkpoints")
                     }
                 }
+            }
+        }
+    }
+
+    private var privacyCard: some View {
+        CardSurface {
+            VStack(alignment: .leading, spacing: 12) {
+                Label("Privacy & About", systemImage: "hand.raised.fill")
+                    .font(.title2.weight(.bold))
+                Text("Learning records stay on this device. No advertising or tracking.")
+                    .foregroundStyle(MatherTheme.cardSubtitle)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Read privacy information") { showingPrivacy = true }
+                    .buttonStyle(SecondaryTileButtonStyle(fill: MatherTheme.softBlue.opacity(0.7)))
+                    .accessibilityIdentifier("settings-privacy")
+                Text(AppPrivacy.versionDescription())
+                    .font(.caption)
+                    .foregroundStyle(MatherTheme.cardSubtitle)
             }
         }
     }

@@ -5,6 +5,7 @@ import SwiftData
 @MainActor
 @Observable
 final class AppModel {
+    private let modelContext: ModelContext
     let profileStore: KidProfileStore
     let featureFlags: FeatureFlagService
     let speechService: SpeechService
@@ -33,7 +34,11 @@ final class AppModel {
     let iosLearningContentStore = IOSLearningContentStore()
     var rectangleFactoryStartingTarget = 4
 
-    var explorerLabMasteryProfile: ExplorerLabMasteryProfile
+    private var masteryProfiles: [String: ExplorerLabMasteryProfile] = [:]
+    var explorerLabMasteryProfile: ExplorerLabMasteryProfile {
+        get { masteryProfiles[profileStore.activeProfileId] ?? explorerLabMasteryStore.load() }
+        set { masteryProfiles[profileStore.activeProfileId] = newValue }
+    }
     var showingProfilePicker = false
     var learningDataResetIssue: String?
     private var pendingGameAction: (() -> Void)?
@@ -164,6 +169,8 @@ final class AppModel {
         let profileID = profileStore.activeProfileId
         let reports = ParentOffscreenObservationStore()
         var issues: [String] = []
+        do { try ProfileLearningDataReset.reset(profileID: profileID, in: modelContext) }
+        catch { issues.append("Some learning records could not be reset. Please try again.") }
         if !reports.clearSelectedProfile(profileID: profileID), let message = reports.storageIssue?.message { issues.append(message) }
         do { try LearningHandoffStore().reset(profileID: profileID) }
         catch { issues.append("The companion data could not be read and was preserved. Open Continue an idea in Parent Summary to review its recovery options.") }
@@ -224,12 +231,13 @@ final class AppModel {
         }
     }
 
-    init(modelContext: ModelContext) {
-        let profileStore = KidProfileStore(modelContext: modelContext)
+    init(modelContext: ModelContext, defaults: UserDefaults = .standard) {
+        self.modelContext = modelContext
+        let profileStore = KidProfileStore(modelContext: modelContext, defaults: defaults)
         let scope = Self.angleArcadeScope(profileID: profileStore.activeProfileId)
         angleArcadeProfileScope = scope
         angleArcadeEngine = AngleArcadeEngine(store: Self.angleArcadeStore(scope: scope))
-        let featureFlags = FeatureFlagService()
+        let featureFlags = FeatureFlagService(defaults: defaults)
         let speechService = SpeechService()
         let memoryCardDescribeService = MemoryCardDescribeService(appleIntelligenceEnabled: { featureFlags.memoryCardAppleIntelligenceEnabled })
         let telemetryWriter = TelemetryWriter(modelContext: modelContext, activeProfileIdProvider: { profileStore.activeProfileId })
@@ -297,8 +305,8 @@ final class AppModel {
         let factStore = FactRecordStore(modelContext: modelContext, activeProfileIdProvider: { profileStore.activeProfileId })
         let gameSessionStore = GameSessionStore(modelContext: modelContext, activeProfileIdProvider: { profileStore.activeProfileId })
         let gameplayProgressStore = GameplayProgressStore(modelContext: modelContext, activeProfileIdProvider: { profileStore.activeProfileId })
-        let labConceptSessionProgressStore = LabConceptSessionProgressStore(activeProfileIdProvider: { profileStore.activeProfileId })
-        let explorerLabMasteryStore = ExplorerLabMasteryStore(activeProfileIdProvider: { profileStore.activeProfileId })
+        let labConceptSessionProgressStore = LabConceptSessionProgressStore(storage: defaults, activeProfileIdProvider: { profileStore.activeProfileId })
+        let explorerLabMasteryStore = ExplorerLabMasteryStore(storage: defaults, activeProfileIdProvider: { profileStore.activeProfileId })
         let questCheckpointStore = QuestCheckpointStore(
             activeProfileID: { profileStore.activeProfileId },
             priorAttempts: {
@@ -323,8 +331,8 @@ final class AppModel {
         self.learningQuestEngine = learningQuestEngine
         self.laneRecallReviewEngine = laneRecallReviewEngine
         self.explorerLabMasteryStore = explorerLabMasteryStore
-        self.explorerLabMasteryProfile = explorerLabMasteryProfile
         self.sumSprintEngine = sumSprintEngine
+        self.explorerLabMasteryProfile = explorerLabMasteryProfile
         laneRecallReviewEngine.onSpeak = { [weak speechService, weak featureFlags] text in
             guard let speechService, let featureFlags else { return }
             speechService.speak(text, enabled: featureFlags.audioEnabled)

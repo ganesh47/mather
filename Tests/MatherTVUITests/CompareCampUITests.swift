@@ -10,7 +10,7 @@ final class CompareCampUITests: XCTestCase {
         let app = launchCamp()
         attachScreenshot("Six regions and a world of camp choices")
         choose(app, "tv-compare-category-apple-orchard")
-        attachScreenshot("Six trails and three group sizes")
+        attachScreenshot("Ready to explore with optional play settings")
         choose(app, "tv-compare-start")
         waitForStop(app, 1)
         let firstPair = counts(app)
@@ -127,6 +127,7 @@ final class CompareCampUITests: XCTestCase {
             attachScreenshot("Four \(region) camps with distinct subject artwork")
         }
         choose(app, "tv-compare-category-excavator-hill")
+        choose(app, "tv-compare-play-options")
         for activity in ["adventure", "more", "fewer", "makeEqual", "difference", "symbols"] {
             XCTAssertTrue(app.buttons["tv-compare-activity-\(activity)"].exists)
         }
@@ -142,6 +143,7 @@ final class CompareCampUITests: XCTestCase {
         choose(app, "tv-compare-camps")
         choose(app, "tv-compare-region-space")
         choose(app, "tv-compare-category-saturn-workshop")
+        choose(app, "tv-compare-play-options")
         choose(app, "tv-compare-difficulty-big")
         choose(app, "tv-compare-activity-makeEqual")
         choose(app, "tv-compare-start")
@@ -159,6 +161,7 @@ final class CompareCampUITests: XCTestCase {
     func testRepeatPromptAndMenuPreserveRemoteNavigationAndFreshReentry() {
         let app = launchCamp()
         choose(app, "tv-compare-category-flower-garden")
+        choose(app, "tv-compare-play-options")
         choose(app, "tv-compare-activity-fewer")
         choose(app, "tv-compare-start")
         waitForStop(app, 1)
@@ -180,6 +183,7 @@ final class CompareCampUITests: XCTestCase {
         XCUIRemote.shared.press(.select)
         XCTAssertTrue(app.buttons["tv-compare-category-apple-orchard"].waitForExistence(timeout: 10))
         choose(app, "tv-compare-category-flower-garden")
+        choose(app, "tv-compare-play-options")
         XCTAssertTrue(app.buttons["tv-compare-activity-adventure"].label.contains("Selected"))
         XCTAssertTrue(app.buttons["tv-compare-difficulty-small"].label.contains("Selected"))
         choose(app, "tv-compare-start")

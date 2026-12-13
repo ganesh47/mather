@@ -35,7 +35,9 @@ final class MemoryAdventureUITests: XCTestCase {
         for (index, identifier) in pairIdentifiers.enumerated() {
             let pair = cards.matching(identifier: identifier)
             XCTAssertEqual(pair.count, 2)
-            pair.element(boundBy: 0).tap()
+            reveal(pair.element(boundBy: 0), in: app)
+            reveal(pair.element(boundBy: 1), in: app)
+            selectWithoutMovingBoard(pair.element(boundBy: 0), cards: cards)
             pair.element(boundBy: 1).tap()
             XCTAssertTrue(app.staticTexts["\(index + 1)/3 pairs matched"].waitForExistence(timeout: 5))
         }
@@ -72,6 +74,23 @@ final class MemoryAdventureUITests: XCTestCase {
         reveal(cards.element(boundBy: 0), in: app)
         app.scrollViews.firstMatch.swipeUp()
         snapshot(app, "Memory-Builders-Flip-Challenge")
+        let revealed = cards.matching(NSPredicate(format: "label != 'Face down memory card'")).firstMatch
+        XCTAssertTrue(revealed.waitForNonExistence(timeout: 5))
+        reveal(cards.element(boundBy: 0), in: app, swipeDown: true)
+        selectWithoutMovingBoard(cards.element(boundBy: 0), cards: cards)
+    }
+
+    private func selectWithoutMovingBoard(_ card: XCUIElement, cards: XCUIElementQuery) {
+        XCTAssertTrue(card.isHittable, "The selected card must be visible before measuring the board")
+        let frames = cards.allElementsBoundByIndex.map(\.frame)
+        card.tap()
+        let selected = cards.matching(NSPredicate(format: "label ENDSWITH %@", ", selected")).firstMatch
+        XCTAssertTrue(selected.waitForExistence(timeout: 5))
+        XCTAssertEqual(cards.count, frames.count)
+        for (index, frame) in frames.enumerated() {
+            XCTAssertEqual(cards.element(boundBy: index).frame.minY, frame.minY, accuracy: 1,
+                           "Selecting a picture must keep every card in place")
+        }
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication, swipeDown: Bool = false) {

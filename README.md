@@ -117,20 +117,35 @@ Keep these pages in sync whenever privacy-sensitive features change, especially 
 
 ## Release readiness notes
 
-Before pushing a new version tag, prepare its exact Xcode Cloud trigger with
-`gh workflow run release.yml --ref main -f tag=v2.9.0 -f prepare_tag_only=true`
-(replace the version). Wait for the preparation run to succeed, then tag the reviewed
-merge commit and push that tag. Preparation changes only a single version tag condition;
-custom broader workflow conditions are preserved. The release job reuses the automatic
-build for that exact tag, retrieves signed iOS and tvOS exports, and confirms both
-platforms are `IN_BETA_TESTING`. A GitHub Release or a successful diagnostics-only run
-does not confirm TestFlight delivery.
+Public release preparation and local verification evidence are tracked in
+[`wiki/Specs/Public-Release-Readiness.md`](wiki/Specs/Public-Release-Readiness.md).
+The original family-only distribution decision is historical.
 
-If a tag's archive fails without a usable App Store export, retry it with
-`gh workflow run release.yml --ref main -f tag=v2.9.0 -f fresh_build=true`.
-The tag remains fixed; this requests another build rather than repeatedly recovering
-the failed run. An explicit `build_run_id` instead resumes that run after verifying its
-workflow and exact tag.
+The [Xcode Cloud pull design](wiki/Specs/Xcode-Cloud-Release-Security.md) keeps Apple
+credentials out of GitHub runners. Apple watches protected version tags and owns
+signing/TestFlight post-actions; GitHub verifies source and observes native archive
+checks with only `contents: read` and `checks: read`. Native workflow cutover must be
+completed before using this release path; see the recorded live state in that spec.
+
+Confirm the release channel, version and review before creating its immutable `vX.Y.Z`
+tag on a reviewed main commit with passing build and security checks. The Cloud source
+gate must be enabled on the release workflow. GitHub's Release run shows both platform
+archive results and direct Cloud links. Its separately protected release-notes job has
+`contents: write`; it never receives an Apple key or signed IPA.
+
+To inspect or resume observation of an existing tag without starting an Apple build:
+
+```sh
+gh workflow run release.yml --ref main -f tag=v2.16.0
+```
+
+Retry a failed Apple build in Xcode Cloud using the same immutable tag. Do not move the
+tag or restore an Apple key in GitHub. A green archive status does not confirm version
+metadata, TestFlight processing, tester delivery or App Store approval; verify these
+in App Store Connect. External beta review/submission remains manual.
+
+Legacy local Apple API tools are retained for operator diagnostics, outside Actions.
+They must verify any resumed run's workflow and exact tag.
 
 - Recent build 104 crash-hardening work tightened delayed callback/lifecycle handling in Bond Blast and Angle Cannon/Targets flows.
 - Issue #912 Slice H polish routes country cards, fruit cards, and water cycle through the reusable gameplay-thread surface.
@@ -145,3 +160,14 @@ workflow and exact tag.
 - Add play-mode choice: Learn, Explore, Challenge, Timed, Review.
 - Add a `SensorCapabilityService` so gameplay can use available device sensors with honest fallbacks.
 - Continue hardening Make & Break / VS1 quality while the larger Explorer Lab architecture evolves.
+
+
+## Security and official updates
+
+Use this repository and maintainer-published distribution links for official Mather builds.
+Report vulnerabilities through the [private security reporting form](https://github.com/ganesh47/mather/security/advisories/new).
+See [SECURITY.md](SECURITY.md) for content authentication and the threat model.
+Compatible builds obtain signed content descriptors from the public content repository;
+source visibility does not expose private publisher keys or device-local child data.
+
+Use `bash scripts/xcodegen.sh generate` for the checksum-pinned XcodeGen version used by CI.

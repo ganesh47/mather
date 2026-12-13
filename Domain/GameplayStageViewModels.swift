@@ -822,6 +822,9 @@ enum GameplayStageRenderSupport {
 
 /// A fixed round and its exact interaction state survive leaving the activity.
 struct GameplayThreadCheckpoint: Codable, Equatable {
+    // Bump when revoking a publisher trust policy. Missing legacy fields decode to nil.
+    static let currentContentTrustEpoch = 1
+    var contentTrustEpoch: Int? = currentContentTrustEpoch
     var navigation: GameplayStageNavigationState
     var round: GameplayRoundDefinition?
     var stageState: Data?
@@ -835,7 +838,8 @@ struct GameplayThreadCheckpoint: Codable, Equatable {
     var profileID: String? = nil
 
     func matches(thread: GameplayThreadDefinition) -> Bool {
-        guard thread.id == threadSnapshot.id, contentVersion > 0,
+        guard contentTrustEpoch == Self.currentContentTrustEpoch,
+              thread.id == threadSnapshot.id, contentVersion > 0,
               let stage = navigation.activeStage(in: threadSnapshot), let round else { return false }
         guard stage.id == round.stageID, stage.kind == round.kind else { return false }
         return round.items.allSatisfy { item in

@@ -17,6 +17,7 @@ Lightweight records of significant technical decisions made for Mather.
 | [ADR-0009](https://github.com/ganesh47/mather/wiki/ADRs-ADR-0009-compare-camp-adventures) | Compare Camp adventures and local exploration passport | Accepted | 2026-10-02 |
 | [ADR-0012](ADR-0012-memory-adventures.md) | Shared Memory adventures and pairing feedback | Accepted | 2026-10-02 |
 | [ADR-0018](ADR-0018-world-quest-offline-geography.md) | World Quest offline geography and remote navigation | Accepted | 2026-10-18 |
+| [ADR-0019](ADR-0019-xcode-cloud-pull-releases.md) | Xcode Cloud pulls releases; Actions observes | Proposed | 2026-12-13 |
 
 ---
 
@@ -53,3 +54,5 @@ Why this option over alternatives? Key trade-offs accepted.
 - Related research: [[Research/<Topic>]]
 - Related spec: [[Specs/<Feature>]]
 ```
+
+- [ADR-0012: Authenticate downloadable content releases](ADR-0012-authenticated-content-releases.md)

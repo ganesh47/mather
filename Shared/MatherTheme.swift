@@ -12,6 +12,8 @@ enum MatherTheme {
     static let card         = Color("MatherCard")
     /// Primary text — near-black in light, warm off-white in dark
     static let ink          = Color("MatherInk")
+    /// Dark text stays readable on vivid launcher tiles in either appearance.
+    static let onBright     = Color(red: 0.08, green: 0.13, blue: 0.16)
     /// Secondary text on CardSurface — ink at 65% light / 70% dark opacity
     static let cardSubtitle = Color("MatherCardSubtitle")
     /// Primary action, success — vivid emerald, slightly lighter in dark
@@ -83,9 +85,9 @@ struct PrimaryActionButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(font)
-            .foregroundStyle(.white)
+            .foregroundStyle(MatherTheme.onBright)
             .padding(.vertical, verticalPadding)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: 80)
             .background(configuration.isPressed ? MatherTheme.accent.opacity(0.84) : MatherTheme.accent)
             .overlay(DarkModeCTAOverlay())
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
