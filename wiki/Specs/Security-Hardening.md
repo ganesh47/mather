@@ -29,8 +29,9 @@ Local evidence under .artifacts/security (ignored): 978 Swift Testing tests in 1
 and 91 XCTest cases passed; 88 Python tests passed. Both signed-content smoke tools and real HTTPS signed-descriptor verification pass;
 the TV app builds; generated project consistency, workflow lint and whitespace checks pass.
 Both repositories' complete available Git histories contain no detected credentials.
-One exact historical scanner false positive on a runtime-generated Swift test signer
-type annotation is documented in .gitleaksignore; other findings remain scanned. This is
+One scanner false positive on a runtime-generated Swift test signer type annotation,
+present in two historical commits with identical file content, is scoped to those exact
+fingerprints in .gitleaksignore; other findings remain scanned. This is
 not a claim that every possible secret format or exploitable bug was detected.
 
 ## Live GitHub controls
