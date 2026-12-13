@@ -35,9 +35,10 @@ not a claim that every possible secret format or exploitable bug was detected.
 
 ## Live GitHub controls
 
-Both main branches require PRs, one approval, current passing checks, resolved conversations
-and linear history, including administrators. Stale approvals are dismissed and last-push
-approval is required. Main force pushes/deletion are blocked. Existing tags are immutable;
+Both main branches require PRs, current passing checks, resolved conversations and
+linear history, including administrators. On 2026-12-13 the owner explicitly approved
+a sole-maintainer exception: zero independent approvals and no last-push approval.
+Other protections remain in force. Main force pushes/deletion are blocked. Existing tags are immutable;
 new tags require an administrator. Private vulnerability reporting and secret scanning/push
 protection are enabled. Actions cannot approve PRs and full-SHA action pinning is enforced.
 The TestFlight environment requires owner review and only main/version-tag deployment refs.
@@ -47,8 +48,9 @@ The TestFlight environment requires owner review and only main/version-tag deplo
 GitHub cannot reveal existing secret values, and the original Apple key file is unavailable.
 The preferred [pull release design](Xcode-Cloud-Release-Security.md) avoids installing an
 Apple key in GitHub at all. A read-only Actions archive observer and an opt-in public
-source gate are prepared; live cutover and removal of the existing credential consumers
-remain pending review/validation. A new Developer key was created in App Store Connect
+source gate are implemented, and the cutover removes all GitHub Apple credential
+consumers. Native settings are saved on a paused workflow pending final integration
+and validation. A new Developer key was created in App Store Connect
 while investigating migration, but has not been installed in GitHub. Do not delete the
 existing repository secret before the replacement release path is verified. Other App
 Store identifiers are not signing credentials. Keep public feedback sync disabled until

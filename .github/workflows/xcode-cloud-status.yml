@@ -1,8 +1,15 @@
 name: Xcode Cloud Archive Status
 
 on:
-  push:
-    tags: ['v*.*.*']
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+      observe_since:
+        required: false
+        type: string
+        default: ''
   workflow_dispatch:
     inputs:
       tag:
@@ -15,7 +22,7 @@ permissions:
   checks: read
 
 concurrency:
-  group: cloud-status-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  group: cloud-status-${{ inputs.tag }}
   cancel-in-progress: false
 
 jobs:
@@ -33,6 +40,6 @@ jobs:
       - name: Read Apple's existing GitHub checks for the exact source commit
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-          CLOUD_OBSERVE_SINCE: ${{ github.event_name == 'push' && github.event.repository.pushed_at || '' }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          CLOUD_OBSERVE_SINCE: ${{ inputs.observe_since }}
         run: python3 ci_scripts/xcode_cloud_status.py --tag "$RELEASE_TAG" --timeout-seconds 4800
