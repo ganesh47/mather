@@ -31,7 +31,7 @@ def main():
     plans = {"ganesh47/mather": ["Build & Test", "Security regression checks", "Secret scan"], "ganesh47/mather-content": ["validate"]}
     evidence = {}
     for repo, checks in plans.items():
-        desired = protection(checks, independent_review=repo != "ganesh47/mather")
+        desired = protection(checks, independent_review=False)
         if args.apply:
             api(f"repos/{repo}/branches/main/protection", method="PUT", payload=desired)
             api(f"repos/{repo}/private-vulnerability-reporting", method="PUT")

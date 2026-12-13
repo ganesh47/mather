@@ -93,7 +93,7 @@ struct SignedContentReleaseTests {
             }
         }
         #expect(throws: (any Error).self) { try ContentReleaseTrust.verify(data, feed: .iosLearning, keys: ContentSigningTestSupport.keys) }
-        let forged = try ContentSigningTestSupport.descriptor(manifest: manifest, feed: .memoryGallery, key: Curve25519.Signing.PrivateKey())
+        let forged = try ContentSigningTestSupport.descriptor(manifest: manifest, feed: .memoryGallery, signingWith: Curve25519.Signing.PrivateKey())
         #expect(throws: (any Error).self) { try ContentReleaseTrust.verify(forged, feed: .memoryGallery, keys: ContentSigningTestSupport.keys) }
     }
 

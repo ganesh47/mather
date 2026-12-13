@@ -36,10 +36,9 @@ child suitability or artwork rights. Existing binaries need an app update to gai
 
 ## Maintainer controls
 
-The app repository requires PRs, passing build/security checks and resolved conversations
-before merging to main, including for administrators. The sole maintainer reviews diffs
-and test evidence; independent human approval is not required. The content repository
-requires PRs, passing content checks and its separately configured review policy.
+Both repositories require PRs, passing build/security/content checks and resolved
+conversations before merging to main, including for administrators. The sole maintainer
+reviews diffs and test evidence; independent human approval is not required.
 Force pushes and main deletion are disabled. Published tags cannot be changed or deleted.
 Repository tokens default to read-only and cannot approve PRs. Secret scanning, push
 protection and private vulnerability reporting are enabled. Security workflows scan Git

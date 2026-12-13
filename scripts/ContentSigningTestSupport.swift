@@ -11,7 +11,7 @@ enum ContentSigningTestSupport {
     static let commit = String(repeating: "a", count: 40)
 
     static func descriptor(manifest: Data, feed: ContentReleaseTrust.Feed,
-                           key: Curve25519.Signing.PrivateKey = privateKey,
+                           signingWith signer: Curve25519.Signing.PrivateKey = privateKey,
                            url: URL? = nil) throws -> Data {
         let json = try JSONSerialization.jsonObject(with: manifest) as? [String: Any]
         let release = ContentReleaseTrust.Release(formatVersion: 1, feed: feed,
@@ -20,7 +20,7 @@ enum ContentSigningTestSupport {
             manifestSHA256: SHA256.hash(data: manifest).map { String(format: "%02x", $0) }.joined())
         let payload = try JSONEncoder().encode(release)
         return try JSONEncoder().encode(ContentReleaseTrust.Envelope(keyID: "test", payload: payload,
-            signature: key.signature(for: ContentReleaseTrust.domain + payload)))
+            signature: signer.signature(for: ContentReleaseTrust.domain + payload)))
     }
 
     @MainActor static func signedFetch(feed: ContentReleaseTrust.Feed,
