@@ -1,0 +1,38 @@
+name: Xcode Cloud Archive Status
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag whose Apple archive checks should be observed
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  checks: read
+
+concurrency:
+  group: cloud-status-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  observe:
+    name: Observe Apple archive checks
+    if: github.repository == 'ganesh47/mather'
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    steps:
+      # Never execute the monitored tag's code in this notification job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Read Apple's existing GitHub checks for the exact source commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          CLOUD_OBSERVE_SINCE: ${{ github.event_name == 'push' && github.event.repository.pushed_at || '' }}
+        run: python3 ci_scripts/xcode_cloud_status.py --tag "$RELEASE_TAG" --timeout-seconds 4800
