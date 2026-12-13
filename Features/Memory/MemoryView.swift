@@ -514,15 +514,23 @@ struct MemoryView: View {
                 }
                 .accessibilityIdentifier("memory-repeat")
             }
-            if let card = cards.first(where: { $0.id == exploreCardID }),
-               Self.canOpenLearningDetails(for: card, deckSelection: deckSelection, difficulty: difficulty, showRoundComplete: showRoundComplete) {
-                Button { handleDoubleTap(card) } label: {
-                    Label("Explore \(Self.accessibilityLabel(for: card))", systemImage: "magnifyingglass")
-                        .frame(maxWidth: .infinity, minHeight: 80)
-                }
-                .accessibilityIdentifier("memory-explore")
+            // Selecting a card must not move the board under the next tap.
+            Button {
+                if let card = explorableCard { handleDoubleTap(card) }
+            } label: {
+                Label("Explore", systemImage: "magnifyingglass")
+                    .frame(maxWidth: .infinity, minHeight: 80)
             }
+            .disabled(explorableCard == nil)
+            .accessibilityLabel(explorableCard.map { "Explore \(Self.accessibilityLabel(for: $0))" } ?? "Explore a card")
+            .accessibilityIdentifier("memory-explore")
         }
+    }
+
+    private var explorableCard: MemoryCard? {
+        guard let card = cards.first(where: { $0.id == exploreCardID }),
+              Self.canOpenLearningDetails(for: card, deckSelection: deckSelection, difficulty: difficulty, showRoundComplete: showRoundComplete) else { return nil }
+        return card
     }
 
     private var directStagedEntryStatus: some View {
@@ -588,13 +596,16 @@ struct MemoryView: View {
                         actionName: canLearn ? Self.learnAboutActionName(for: animal(for: card)) : nil,
                         action: { handleDoubleTap(card) }
                     ))
-                    if canLearn {
+                    if Self.supportsLearningDetails(for: deckSelection) {
                         Button { handleDoubleTap(card) } label: {
                             Label("Explore", systemImage: "speaker.wave.2.fill")
                                 .font(.headline.weight(.bold))
                                 .frame(maxWidth: .infinity, minHeight: 80)
                         }
                         .buttonStyle(.bordered)
+                        .disabled(!canLearn)
+                        .opacity(canLearn ? 1 : 0)
+                        .accessibilityHidden(!canLearn)
                         .accessibilityIdentifier("memory-explore-\(card.id)")
                     }
                 }
