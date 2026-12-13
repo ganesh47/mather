@@ -44,11 +44,15 @@ The TestFlight environment requires owner review and only main/version-tag deplo
 
 ## Remaining owner actions
 
-GitHub cannot reveal existing secret values. The App Store Connect private key must be
-re-entered securely into the testflight-release environment and its repository-level copy
-removed; never paste credentials into chat. Other App Store identifiers are not signing
-credentials. Keep the public feedback sync disabled until it has a separately scoped,
-read-only feedback credential and an appropriate protected environment.
+GitHub cannot reveal existing secret values, and the original Apple key file is unavailable.
+The preferred [pull release design](Xcode-Cloud-Release-Security.md) avoids installing an
+Apple key in GitHub at all. A read-only Actions archive observer and an opt-in public
+source gate are prepared; live cutover and removal of the existing credential consumers
+remain pending review/validation. A new Developer key was created in App Store Connect
+while investigating migration, but has not been installed in GitHub. Do not delete the
+existing repository secret before the replacement release path is verified. Other App
+Store identifiers are not signing credentials. Keep public feedback sync disabled until
+it has a separately scoped credential and an appropriate protected environment.
 
 Use a security key/passkey and protect recovery codes on the GitHub/Apple accounts. Account
 factor enrollment cannot be done on the owner's behalf. Keep an encrypted offline backup

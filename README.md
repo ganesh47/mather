@@ -121,6 +121,11 @@ Public release preparation and the latest local verification evidence are tracke
 [`wiki/Specs/Public-Release-Readiness.md`](wiki/Specs/Public-Release-Readiness.md).
 The original family-only distribution decision is historical; selecting a public channel,
 completing the reviewed release, and confirming delivery remain explicit release steps.
+The proposed [Xcode Cloud pull design](wiki/Specs/Xcode-Cloud-Release-Security.md)
+removes Apple credentials from GitHub and retains an Actions archive-status view
+using only `contents: read` and `checks: read`. Its observer and opt-in Cloud source
+gate are staged for review; the live release path below has not been switched.
+Archive status alone does not confirm TestFlight delivery.
 
 Before pushing a new version tag, prepare its exact Xcode Cloud trigger with
 `gh workflow run release.yml --ref main -f tag=v2.9.0 -f prepare_tag_only=true`

@@ -10,8 +10,12 @@
 
 set -e
 
-echo "--- ci_post_clone: installing XcodeGen ---"
-brew install xcodegen
+cd "$CI_PRIMARY_REPOSITORY_PATH"
+# Set only on the dedicated protected-tag workflow during the reviewed pull cutover.
+# Validate before downloading or running build tools. No stored GitHub token is used.
+if [ "${MATHER_RELEASE_PULL_MODE:-0}" = "1" ]; then
+  python3 -m ci_scripts.verify_cloud_release
+fi
 
 # Even when Apple indexes only main, stamp a release version only when an
 # unambiguous remote version tag points at this exact checkout. Ordinary branch
