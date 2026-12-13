@@ -49,7 +49,8 @@ jobs:
   swift:
     name: Analyze Swift apps
     runs-on: macos-15
-    timeout-minutes: 60
+    # Instrumented builds of both apps can exceed an hour on hosted runners.
+    timeout-minutes: 90
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
     steps:
