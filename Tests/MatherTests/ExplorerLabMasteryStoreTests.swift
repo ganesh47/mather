@@ -20,6 +20,40 @@ private final class InMemoryMasteryDefaults: ExplorerLabMasteryKeyValueStore {
 
 struct ExplorerLabMasteryStoreTests {
     @Test
+    func changingProfilesKeepsMasterySeparateAcrossRelaunchAndReset() throws {
+        let storage = InMemoryMasteryDefaults()
+        var activeID = "default-profile"
+        let store = ExplorerLabMasteryStore(storage: storage, activeProfileIdProvider: { activeID })
+        store.markCompleted(laneID: .numbers, mode: .learn)
+
+        activeID = "second-child"
+        #expect(try #require(store.load()[.numbers]).completedModes.isEmpty)
+        store.markReviewedCard(laneID: .numbers, cardID: "number-card")
+
+        let reloaded = ExplorerLabMasteryStore(storage: storage, activeProfileIdProvider: { activeID })
+        #expect(try #require(reloaded.load()[.numbers]).reviewedCardIDs == ["number-card"])
+        reloaded.reset()
+        #expect(try #require(store.load()[.numbers]).reviewedCardIDs.isEmpty)
+
+        activeID = "default-profile"
+        #expect(try #require(store.load()[.numbers]).completedModes == [.learn])
+    }
+
+    @Test
+    func legacyDeviceMasteryStaysReadableWithoutAttributingItToAChild() throws {
+        let storage = InMemoryMasteryDefaults()
+        var legacy = ExplorerLabMasteryProfile.emptyExplorerProfile()
+        legacy.updateLane(.geometry) { $0.markCompleted(.explore) }
+        storage.set(try JSONEncoder().encode(legacy), forKey: ExplorerLabMasteryStore.legacyDeviceStorageKey)
+
+        let original = ExplorerLabMasteryStore(storage: storage)
+        #expect(try #require(original.load()[.geometry]).completedModes.isEmpty)
+        #expect(try #require(original.legacyDeviceHistory?[.geometry]).completedModes == [.explore])
+        let newChild = ExplorerLabMasteryStore(storage: storage, activeProfileIdProvider: { "new-child" })
+        #expect(try #require(newChild.load()[.geometry]).completedModes.isEmpty)
+    }
+
+    @Test
     func missingDataLoadsSeededProfile() throws {
         let storage = InMemoryMasteryDefaults()
         let store = ExplorerLabMasteryStore(storage: storage, storageKey: "test.mastery")

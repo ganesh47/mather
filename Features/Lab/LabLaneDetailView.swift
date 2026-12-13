@@ -214,7 +214,7 @@ struct LabLaneDetailView: View {
                 } label: {
                     Label(visibleStartLabel(for: plan), systemImage: appModel.labConceptSessionProgressStore.hasProgress(for: plan) ? "arrow.clockwise.circle.fill" : "play.fill")
                         .font(.caption.weight(.black))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(laneID == .physics ? MatherTheme.ink : MatherTheme.onBright)
                         .lineLimit(1)
                         .minimumScaleFactor(0.9)
                         .frame(minWidth: 92, minHeight: 80)

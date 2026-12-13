@@ -263,7 +263,7 @@ final class VerticalSliceEngine {
         } else if currentStage == .storyAnchor, let currentStoryPrompt {
             speechService.speak(currentStoryPrompt.spokenIntro, enabled: featureFlags.audioEnabled)
         } else {
-            speechService.speakSessionIntro(activeTheme.sessionIntroPhrase())
+            speechService.speakSessionIntro(activeTheme.sessionIntroPhrase(), enabled: featureFlags.audioEnabled)
         }
 
         do {

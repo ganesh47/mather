@@ -14,10 +14,21 @@ struct HomeView: View {
             GeometryReader { proxy in
                 ScrollView {
                     VStack(spacing: ResponsiveLayout.isWide(horizontalSizeClass) ? 20 : 14) {
-                        Text("Mather")
-                            .font(.system(size: ResponsiveLayout.isWide(horizontalSizeClass) ? 48 : 44, weight: .black, design: .rounded))
-                            .foregroundStyle(MatherTheme.ink)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack {
+                            Text("Mather")
+                                .font(.system(size: ResponsiveLayout.isWide(horizontalSizeClass) ? 48 : 44, weight: .black, design: .rounded))
+                                .foregroundStyle(MatherTheme.ink)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Button(action: speakWelcome) {
+                                Image(systemName: appModel.featureFlags.audioEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                                    .font(.title2.weight(.bold))
+                                    .foregroundStyle(MatherTheme.ink)
+                                    .frame(width: 80, height: 80)
+                            }
+                            .disabled(!appModel.featureFlags.audioEnabled)
+                            .accessibilityLabel(appModel.featureFlags.audioEnabled ? "Hear how to play" : "Audio prompts are off")
+                            .accessibilityIdentifier("home-listen")
+                        }
 
                         childLauncherGrid
 
@@ -39,6 +50,8 @@ struct HomeView: View {
                 onUnlock: { unlockPendingParentAction() }
             )
         }
+        .onAppear(perform: speakWelcome)
+        .onDisappear { appModel.speechService.stop() }
     }
 
     // MARK: - Child launcher
@@ -88,13 +101,13 @@ struct HomeView: View {
             VStack(spacing: 14) {
                 Image(systemName: icon)
                     .font(.system(size: 42, weight: .black, design: .rounded))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.white)
+                    .symbolRenderingMode(.monochrome)
+                    .foregroundStyle(MatherTheme.onBright)
                     .frame(width: 76, height: 76)
                     .background(Circle().fill(.white.opacity(0.18)))
                 Text(title)
                     .font(.system(size: 26, weight: .black, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(MatherTheme.onBright)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
@@ -200,7 +213,7 @@ struct HomeView: View {
                 .foregroundStyle(MatherTheme.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.82)
-                .frame(maxWidth: .infinity, minHeight: 52)
+                .frame(maxWidth: .infinity, minHeight: 80)
                 .background(tint.opacity(0.18), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -214,6 +227,13 @@ struct HomeView: View {
         }
         pendingParentAction = action
         pendingParentUnlock = action.unlockRequest
+    }
+
+    private func speakWelcome() {
+        appModel.speechService.speak(
+            "Welcome to Mather. Tap Targets to build numbers, Labs to explore, or Games to play.",
+            enabled: appModel.featureFlags.audioEnabled
+        )
     }
 
     private func unlockPendingParentAction() {

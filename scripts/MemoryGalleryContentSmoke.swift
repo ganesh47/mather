@@ -7,33 +7,18 @@ struct MemoryGalleryContentSmoke {
 
     @MainActor
     static func main() async throws {
-        let feed = URL(string: "https://raw.githubusercontent.com/ganesh47/mather-content/main/memory-gallery/pack.json")!
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("mather-content-smoke-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: root) }
-        let store = MemoryGalleryContentStore(root: root)
-        await store.refresh(from: feed)
-        guard store.lastRefreshError == nil else {
-            throw Failure.check("Public feed failed validation: \(store.lastRefreshError!)")
+        if CommandLine.arguments.contains("--live") {
+            let feed = URL(string: "https://raw.githubusercontent.com/ganesh47/mather-content/main/memory-gallery/release.json")!
+            let liveRoot = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: liveRoot) }
+            let live = MemoryGalleryContentStore(root: liveRoot)
+            await live.refresh(from: feed)
+            guard live.lastRefreshError == nil else { throw Failure.check("Signed public feed failed: \(live.lastRefreshError!)") }
+            try verifyAssets(live)
+            try playAllCategories(live)
         }
-        try store.pack.validate()
-        if store.pack.contentVersion > MemoryGalleryContentPack.bundled.contentVersion {
-            guard !store.pack.assets.isEmpty else { throw Failure.check("New public feed has no artwork") }
-            try verifyAssets(store)
-            print("Public newer feed activated v\(store.pack.contentVersion), verified \(store.pack.assets.count) PNGs")
-        } else {
-            guard store.pack == .bundled else { throw Failure.check("Old public feed replaced bundled content") }
-            print("PASS: valid public older/equal feed retained fresh bundled v\(store.pack.contentVersion)")
-        }
-        try playAllCategories(store)
-        let restored = MemoryGalleryContentStore(root: root, fetch: { _, _ in throw URLError(.notConnectedToInternet) })
-        guard restored.pack == store.pack else { throw Failure.check("Offline cache restore failed") }
-        await restored.refresh(from: feed)
-        guard restored.pack == store.pack, restored.lastRefreshError != nil else {
-            throw Failure.check("Offline refresh discarded content")
-        }
-
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        let input = CommandLine.arguments.count > 1 ? URL(fileURLWithPath: CommandLine.arguments[1])
+        let input = CommandLine.arguments.count > 1 && CommandLine.arguments[1] != "--live" ? URL(fileURLWithPath: CommandLine.arguments[1])
             : repo.appendingPathComponent("Content/MemoryGallery/pack.json")
         let exported = try JSONDecoder().decode(MemoryGalleryContentPack.self, from: Data(contentsOf: input))
         try exported.validate()
@@ -45,7 +30,7 @@ struct MemoryGalleryContentSmoke {
         let manifest = try JSONEncoder().encode(upgrade)
         let localRoot = FileManager.default.temporaryDirectory.appendingPathComponent("mather-local-content-smoke-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: localRoot) }
-        let localStore = MemoryGalleryContentStore(root: localRoot, fetch: { url, _ in
+        let localStore = ContentSigningTestSupport.galleryStore(root: localRoot, fetch: { url, _ in
             if url.pathExtension == "json" { return manifest }
             let external = input.deletingLastPathComponent().appendingPathComponent(url.lastPathComponent)
             let file = FileManager.default.fileExists(atPath: external.path) ? external
@@ -58,7 +43,7 @@ struct MemoryGalleryContentSmoke {
         }
         try verifyAssets(localStore)
         try playAllCategories(localStore)
-        let offline = MemoryGalleryContentStore(root: localRoot, fetch: { _, _ in throw URLError(.notConnectedToInternet) })
+        let offline = ContentSigningTestSupport.galleryStore(root: localRoot, fetch: { _, _ in throw URLError(.notConnectedToInternet) })
         guard offline.pack == upgrade else { throw Failure.check("Valid newer local cache failed offline restore") }
         print("PASS: local export v\(exported.contentVersion) verified \(exported.assets.count) PNGs and all categories; injected test upgrade v\(upgrade.contentVersion) retained offline")
     }

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct FeedbackBannerView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let message: String
     let isCelebrating: Bool
 
@@ -10,11 +11,11 @@ struct FeedbackBannerView: View {
         HStack(spacing: 14) {
             Image(systemName: isCelebrating ? "star.fill" : "arrow.forward.circle.fill")
                 .font(.title2.weight(.bold))
-                .foregroundStyle(isCelebrating ? MatherTheme.warm : MatherTheme.softBlue)
+                .foregroundStyle(isCelebrating ? MatherTheme.onBright : MatherTheme.softBlue)
                 .scaleEffect(iconScale)
             Text(message)
                 .font(.headline.weight(.semibold))
-                .foregroundStyle(MatherTheme.ink)
+                .foregroundStyle(isCelebrating ? MatherTheme.onBright : MatherTheme.ink)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -34,10 +35,11 @@ struct FeedbackBannerView: View {
                     lineWidth: 1.5
                 )
         )
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("feedback-banner")
-        .animation(.easeInOut(duration: 0.2), value: isCelebrating)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isCelebrating)
         .onChange(of: isCelebrating) { _, celebrating in
-            guard celebrating else { return }
+            guard celebrating, !reduceMotion else { return }
             withAnimation(.spring(response: 0.22, dampingFraction: 0.38)) { iconScale = 1.6 }
             withAnimation(.spring(response: 0.3, dampingFraction: 0.5).delay(0.16)) { iconScale = 1.0 }
         }

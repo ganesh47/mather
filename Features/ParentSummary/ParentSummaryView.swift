@@ -340,6 +340,7 @@ struct ParentSummaryView: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("parent-summary-bottom-affordance")
     }
 
@@ -354,6 +355,7 @@ struct ParentSummaryView: View {
                 appModel.engine.showSettings()
             }
             .buttonStyle(SecondaryTileButtonStyle(fill: MatherTheme.softBlue.opacity(0.7)))
+            .accessibilityIdentifier("parent-summary-bottom-settings")
         }
     }
 

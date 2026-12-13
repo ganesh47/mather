@@ -27,7 +27,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Mather listens locally for claps and optional Sound Lab loudness estimates. Audio is not recorded, saved, or sent anywhere.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Room Quest uses the camera to scan station markers and unlock playful AR moments for kids.</string>
+	<string>Room Quest uses the camera to scan station markers, save reference photos, and recognize a saved place. Photos stay on this device.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Mather uses your location outdoors to help your child find the right spot during Room Quest.</string>
 	<key>LSRequiresIPhoneOS</key>

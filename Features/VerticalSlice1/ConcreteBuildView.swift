@@ -21,13 +21,16 @@ struct ConcreteBuildView: View {
     var body: some View {
         CardSurface {
             VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text("Make")
-                        .font(.title.weight(.bold))
-                        .foregroundStyle(.secondary)
-                    Text("\(target)")
-                        .font(.system(size: 44, weight: .black, design: .rounded))
-                        .foregroundStyle(MatherTheme.accent)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        targetHeading
+                        Spacer(minLength: 8)
+                        if target <= 20 { counterStepControls }
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        targetHeading
+                        if target <= 20 { counterStepControls }
+                    }
                 }
 
                 if target <= 20 {
@@ -70,6 +73,45 @@ struct ConcreteBuildView: View {
                 .opacity(currentCount == target ? 1 : 0.58)
             }
         }
+    }
+
+    private var targetHeading: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text("Make")
+                .font(.title.weight(.bold))
+                .foregroundStyle(.secondary)
+            Text("\(target)")
+                .font(.system(size: 44, weight: .black, design: .rounded))
+                .foregroundStyle(MatherTheme.accent)
+        }
+    }
+
+    private var counterStepControls: some View {
+        HStack(spacing: 8) {
+            counterStepButton(delta: -1)
+            counterStepButton(delta: 1)
+        }
+    }
+
+    private func counterStepButton(delta: Int) -> some View {
+        let enabled = delta > 0 ? currentCount < target : currentCount > 0
+        return Button {
+            let group: ConcreteGroup = delta > 0
+                ? (warmCount < min(target, 10) ? .warm : .accent)
+                : (accentCount > 0 ? .accent : .warm)
+            onAdjust(delta, group)
+        } label: {
+            Image(systemName: delta > 0 ? "plus.circle.fill" : "minus.circle.fill")
+                .font(.system(size: 32, weight: .bold))
+                .frame(width: 80, height: 80)
+                .foregroundStyle(MatherTheme.ink)
+                .background(MatherTheme.softBlue.opacity(0.18), in: RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.35)
+        .accessibilityLabel(delta > 0 ? "Add one counter" : "Remove one counter")
+        .accessibilityIdentifier(delta > 0 ? "concrete-add-one" : "concrete-remove-one")
     }
 
     private var visibleCounterSlotCount: Int {

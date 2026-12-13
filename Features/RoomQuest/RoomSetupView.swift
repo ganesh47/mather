@@ -170,7 +170,9 @@ struct RoomSetupView: View {
                 }
                 .buttonStyle(.plain)
                 .font(.subheadline.weight(.bold))
-                .foregroundStyle(colour.opacity(0.9))
+                .foregroundStyle(MatherTheme.ink)
+                .frame(maxWidth: .infinity, minHeight: 80)
+                .background(colour.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .accessibilityIdentifier("room-station-manual-\(station.role.rawValue)")
             }
         }

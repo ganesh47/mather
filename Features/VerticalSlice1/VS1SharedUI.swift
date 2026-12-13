@@ -238,36 +238,38 @@ struct ParentUnlockSheet: View {
     var onUnlock: () -> Void
 
     var body: some View {
-        VStack(spacing: 18) {
-            Image(systemName: "lock.shield.fill")
-                .font(.system(size: 44, weight: .black))
-                .foregroundStyle(MatherTheme.softBlue)
-                .frame(width: 72, height: 72)
-                .background(MatherTheme.softBlue.opacity(0.14), in: Circle())
+        ScrollView {
+            VStack(spacing: 18) {
+                Image(systemName: "lock.shield.fill")
+                    .font(.system(size: 44, weight: .black))
+                    .foregroundStyle(MatherTheme.softBlue)
+                    .frame(width: 72, height: 72)
+                    .background(MatherTheme.softBlue.opacity(0.14), in: Circle())
 
-            VStack(spacing: 8) {
-                Text("Parent unlock")
-                    .font(.title2.weight(.black))
-                    .foregroundStyle(MatherTheme.ink)
-                Text(request.detail)
-                    .font(.headline.weight(.semibold))
-                    .foregroundStyle(MatherTheme.cardSubtitle)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 8) {
+                    Text("Parent unlock")
+                        .font(.title2.weight(.black))
+                        .foregroundStyle(MatherTheme.ink)
+                    Text(request.detail)
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(MatherTheme.cardSubtitle)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                HoldToUnlockButton(title: request.unlockLabel, action: onUnlock)
+
+                Button("Cancel", action: onCancel)
+                    .font(.headline.weight(.black))
+                    .foregroundStyle(MatherTheme.softBlue)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .background(MatherTheme.softBlue.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("parent-unlock-cancel-button")
             }
-
-            HoldToUnlockButton(title: request.unlockLabel, action: onUnlock)
-
-            Button("Cancel", action: onCancel)
-                .font(.headline.weight(.black))
-                .foregroundStyle(MatherTheme.softBlue)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(MatherTheme.softBlue.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("parent-unlock-cancel-button")
+            .padding(24)
         }
-        .padding(24)
-        .presentationDetents([.height(360)])
+        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("parent-unlock-sheet")
@@ -307,11 +309,11 @@ private struct HoldToUnlockButton: View {
             .accessibilityIdentifier("parent-unlock-hold-button")
             .accessibilityLabel(title)
             .accessibilityHint("Press and hold until the lock opens.")
-            .onLongPressGesture(
-                minimumDuration: 0.9,
-                maximumDistance: 48,
-                pressing: updatePressing,
-                perform: completeUnlock
+            .accessibilityAction(named: Text("Unlock parent controls"), completeUnlock)
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.9, maximumDistance: 48)
+                    .onChanged { _ in updatePressing(true) }
+                    .onEnded { _ in completeUnlock() }
             )
 
             Text(showTapHint ? "Press and hold until the lock opens." : "Hold until the lock opens.")

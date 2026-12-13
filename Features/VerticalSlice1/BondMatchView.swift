@@ -153,6 +153,7 @@ struct BondMatchView: View {
         }
         .scrollIndicators(.visible)
         .frame(maxHeight: compactPairsMaxHeight)
+        .accessibilityIdentifier("bond-pairs-scroll")
         .frame(maxWidth: .infinity)
     }
 

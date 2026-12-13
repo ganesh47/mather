@@ -69,7 +69,7 @@ struct MemoryGalleryContentPackTests {
         try data.write(to: directory.appendingPathComponent("pack.json"))
         try Data(id.utf8).write(to: root.appendingPathComponent("active"))
         try Data(id.utf8).write(to: root.appendingPathComponent("pending"))
-        let store = MemoryGalleryContentStore(root: root, fetch: { _, _ in data })
+        let store = ContentSigningTestSupport.galleryStore(root: root, fetch: { _, _ in data })
         #expect(store.pack == baseline)
         #expect(store.assetURL(named: "MemoryAnimalCow") == nil)
         await store.refresh(from: URL(string: "https://example.com/pack.json")!)
@@ -84,7 +84,7 @@ struct MemoryGalleryContentPackTests {
         defer { try? FileManager.default.removeItem(at: root) }
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try Data("../unsafe".utf8).write(to: root.appendingPathComponent("active"))
-        let store = MemoryGalleryContentStore(root: root)
+        let store = ContentSigningTestSupport.galleryStore(root: root)
         #expect(store.pack == .bundled)
         await store.refresh(from: URL(string: "http://example.com/pack.json")!)
         #expect(store.pack == .bundled)
@@ -97,16 +97,16 @@ struct MemoryGalleryContentPackTests {
         let baseline = MemoryGalleryContentPack.bundled
         let replacement = MemoryGalleryContentPack(schemaVersion: 1, contentVersion: MemoryGalleryContentPack.bundled.contentVersion + 1, decks: baseline.decks, assets: [])
         var response = try JSONEncoder().encode(replacement)
-        let store = MemoryGalleryContentStore(root: root, fetch: { _, _ in response })
+        let store = ContentSigningTestSupport.galleryStore(root: root, fetch: { _, _ in response })
         let url = URL(string: "https://example.com/pack.json")!
         await store.refresh(from: url)
         #expect(store.pack == replacement)
-        #expect(MemoryGalleryContentStore(root: root).pack == replacement)
+        #expect(ContentSigningTestSupport.galleryStore(root: root).pack == replacement)
         response = Data("invalid JSON".utf8)
         await store.refresh(from: url)
         #expect(store.lastRefreshError != nil)
         #expect(store.pack == replacement)
-        #expect(MemoryGalleryContentStore(root: root).pack == replacement)
+        #expect(ContentSigningTestSupport.galleryStore(root: root).pack == replacement)
     }
 
     @Test @MainActor func incompleteArtworkAndActiveSessionPreventActivation() async throws {
@@ -115,7 +115,7 @@ struct MemoryGalleryContentPackTests {
         let baseline = MemoryGalleryContentPack.bundled
         let missing = MemoryGalleryContentPack.Asset(id: "new", file: "new.png", byteCount: 10, sha256: String(repeating: "a", count: 64))
         var response = try JSONEncoder().encode(MemoryGalleryContentPack(schemaVersion: 1, contentVersion: MemoryGalleryContentPack.bundled.contentVersion + 1, decks: baseline.decks, assets: [missing]))
-        let store = MemoryGalleryContentStore(root: root, fetch: { url, _ in
+        let store = ContentSigningTestSupport.galleryStore(root: root, fetch: { url, _ in
             if url.pathExtension == "png" { throw MemoryGalleryContentStore.StoreError.invalidDownload }
             return response
         })
@@ -138,10 +138,10 @@ struct MemoryGalleryContentPackTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let replacement = MemoryGalleryContentPack(schemaVersion: 1, contentVersion: MemoryGalleryContentPack.bundled.contentVersion + 1, decks: MemoryGalleryContentPack.bundled.decks, assets: [])
         let data = try JSONEncoder().encode(replacement)
-        let store = MemoryGalleryContentStore(root: root, fetch: { _, _ in data })
+        let store = ContentSigningTestSupport.galleryStore(root: root, fetch: { _, _ in data })
         await store.refresh(from: URL(string: "https://example.com/pack.json")!, canActivate: { false })
         #expect(store.pack == .bundled)
-        #expect(MemoryGalleryContentStore(root: root).pack == replacement)
+        #expect(ContentSigningTestSupport.galleryStore(root: root).pack == replacement)
     }
 
     @Test @MainActor func artworkIsVerifiedCachedAndCorruptionFallsBack() async throws {
@@ -153,13 +153,13 @@ struct MemoryGalleryContentPackTests {
             sha256: SHA256.hash(data: image).map { String(format: "%02x", $0) }.joined())
         let replacement = MemoryGalleryContentPack(schemaVersion: 1, contentVersion: MemoryGalleryContentPack.bundled.contentVersion + 1, decks: MemoryGalleryContentPack.bundled.decks, assets: [asset])
         let manifest = try JSONEncoder().encode(replacement)
-        let store = MemoryGalleryContentStore(root: root, fetch: { url, _ in url.pathExtension == "png" ? image : manifest })
+        let store = ContentSigningTestSupport.galleryStore(root: root, fetch: { url, _ in url.pathExtension == "png" ? image : manifest })
         await store.refresh(from: URL(string: "https://example.com/pack.json")!)
         #expect(store.pack == replacement)
         let file = try #require(store.assetURL(named: asset.id))
         #expect(try Data(contentsOf: file) == image)
-        #expect(MemoryGalleryContentStore(root: root).pack == replacement)
+        #expect(ContentSigningTestSupport.galleryStore(root: root).pack == replacement)
         try Data("corrupt".utf8).write(to: file)
-        #expect(MemoryGalleryContentStore(root: root).pack == .bundled)
+        #expect(ContentSigningTestSupport.galleryStore(root: root).pack == .bundled)
     }
 }

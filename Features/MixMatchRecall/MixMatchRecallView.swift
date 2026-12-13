@@ -135,6 +135,7 @@ extension LearningCard {
 @MainActor
 struct LearningCardView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let model: LearningCardViewModel
     var minTouchSize: CGFloat = 80
 
@@ -159,12 +160,12 @@ struct LearningCardView: View {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .strokeBorder(borderColor, lineWidth: model.isSelected || model.isIncorrect ? 3 : 2)
             )
-            .scaleEffect(model.isMatched ? 0.92 : 1.0)
+            .scaleEffect(model.isMatched && !reduceMotion ? 0.92 : 1.0)
             .opacity(model.isMatched ? 0.68 : 1.0)
-            .rotationEffect(model.isIncorrect ? .degrees(-3) : .zero)
-            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: model.isSelected)
-            .animation(.easeOut(duration: 0.3), value: model.isMatched)
-            .animation(model.isIncorrect ? .easeInOut(duration: 0.08).repeatCount(3, autoreverses: true) : .default, value: model.isIncorrect)
+            .rotationEffect(model.isIncorrect && !reduceMotion ? .degrees(-3) : .zero)
+            .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.6), value: model.isSelected)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: model.isMatched)
+            .animation(reduceMotion ? nil : (model.isIncorrect ? .easeInOut(duration: 0.08).repeatCount(3, autoreverses: true) : .default), value: model.isIncorrect)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(model.accessibilityLabel))

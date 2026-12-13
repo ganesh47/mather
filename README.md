@@ -117,6 +117,11 @@ Keep these pages in sync whenever privacy-sensitive features change, especially 
 
 ## Release readiness notes
 
+Public release preparation and the latest local verification evidence are tracked in
+[`wiki/Specs/Public-Release-Readiness.md`](wiki/Specs/Public-Release-Readiness.md).
+The original family-only distribution decision is historical; selecting a public channel,
+completing the reviewed release, and confirming delivery remain explicit release steps.
+
 Before pushing a new version tag, prepare its exact Xcode Cloud trigger with
 `gh workflow run release.yml --ref main -f tag=v2.9.0 -f prepare_tag_only=true`
 (replace the version). Wait for the preparation run to succeed, then tag the reviewed
@@ -145,3 +150,14 @@ workflow and exact tag.
 - Add play-mode choice: Learn, Explore, Challenge, Timed, Review.
 - Add a `SensorCapabilityService` so gameplay can use available device sensors with honest fallbacks.
 - Continue hardening Make & Break / VS1 quality while the larger Explorer Lab architecture evolves.
+
+
+## Security and official updates
+
+Use this repository and maintainer-published distribution links for official Mather builds.
+Report vulnerabilities through the [private security reporting form](https://github.com/ganesh47/mather/security/advisories/new).
+See [SECURITY.md](SECURITY.md) for content authentication and the threat model.
+Compatible builds obtain signed content descriptors from the public content repository;
+source visibility does not expose private publisher keys or device-local child data.
+
+Use `bash scripts/xcodegen.sh generate` for the checksum-pinned XcodeGen version used by CI.

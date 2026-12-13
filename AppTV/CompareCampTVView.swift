@@ -10,6 +10,7 @@ struct CompareCampTVView: View {
     @State private var pendingCategory: CompareCampCategory?
     @State private var selectedActivity = CompareCampActivity.adventure
     @State private var selectedDifficulty = CompareCampDifficulty.small
+    @State private var showingPlayOptions = false
     @State private var showingPassport = false
     @State private var focusTask: Task<Void, Never>?
     @FocusState private var focusedControl: String?
@@ -63,6 +64,7 @@ struct CompareCampTVView: View {
                 ForEach(selectedRegion.categories) { category in
                     Button {
                         pendingCategory = category
+                        showingPlayOptions = false
                         presentScreen()
                     } label: {
                         CompareCampCategoryCard(category: category,
@@ -73,7 +75,7 @@ struct CompareCampTVView: View {
                     .focusEffectDisabled()
                     .focused($focusedControl, equals: categoryFocus(category))
                     .accessibilityLabel("\(category.title). \(category.subtitle).")
-                    .accessibilityHint("Choose this camp, then pick a trail.")
+                    .accessibilityHint("Choose this camp, then start exploring or change play options.")
                     .accessibilityIdentifier(categoryFocus(category))
                 }
             }
@@ -184,34 +186,45 @@ struct CompareCampTVView: View {
                         .font(.system(size: 54, weight: .black, design: .rounded))
                         .foregroundStyle(.white)
                         .accessibilityIdentifier("tv-compare-title")
-                    Text("Choose your trail. Eight discoveries, at your own pace.")
+                    Text("Eight discoveries, at your own pace.")
                         .font(.system(size: 27, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.70))
                 }
                 Spacer()
                 smallButton("Other camps", symbol: "map.fill", id: "tv-compare-camps", width: 255) { chooseCamps() }
             }
-            Text("How shall we play?")
-                .font(.system(size: 29, weight: .bold, design: .rounded))
-                .foregroundStyle(CompareCampPalette.mint)
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(544), spacing: 24), count: 3), spacing: 19) {
-                ForEach(CompareCampActivity.allCases) { activity in
-                    activityButton(activity)
+            if showingPlayOptions {
+                Text("How shall we play?")
+                    .font(.system(size: 29, weight: .bold, design: .rounded))
+                    .foregroundStyle(CompareCampPalette.mint)
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(544), spacing: 24), count: 3), spacing: 19) {
+                    ForEach(CompareCampActivity.allCases) { activity in
+                        activityButton(activity)
+                    }
                 }
-            }
-            .focusSection()
-            Text("Pick a group size")
-                .font(.system(size: 29, weight: .bold, design: .rounded))
-                .foregroundStyle(CompareCampPalette.sky)
-                .padding(.top, 3)
-            HStack(spacing: 24) {
-                ForEach(CompareCampDifficulty.allCases) { difficulty in
-                    difficultyButton(difficulty)
+                .focusSection()
+                Text("Pick a group size")
+                    .font(.system(size: 29, weight: .bold, design: .rounded))
+                    .foregroundStyle(CompareCampPalette.sky)
+                    .padding(.top, 3)
+                HStack(spacing: 24) {
+                    ForEach(CompareCampDifficulty.allCases) { difficulty in
+                        difficultyButton(difficulty)
+                    }
                 }
+                .focusSection()
+            } else {
+                trailSummary
             }
-            .focusSection()
             HStack(spacing: 28) {
                 smallButton("Start exploring", symbol: "play.fill", id: "tv-compare-start", width: 388, accent: CompareCampPalette.mint) { start(category: category) }
+                smallButton(showingPlayOptions ? "Ready to play" : "Play options", symbol: showingPlayOptions ? "checkmark" : "slider.horizontal.3",
+                            id: "tv-compare-play-options", width: 288, accent: CompareCampPalette.sky) {
+                    showingPlayOptions.toggle()
+                    narration.presentPrompt(repeatablePrompt)
+                    focus(showingPlayOptions ? "tv-compare-activity-\(selectedActivity.id)" : "tv-compare-start")
+                }
+                .accessibilityValue(showingPlayOptions ? "Expanded" : "Collapsed")
                 Label("Count together, pair up, and try again whenever you like.", systemImage: "heart.fill")
                     .font(.system(size: 23, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white.opacity(0.68))
@@ -222,6 +235,32 @@ struct CompareCampTVView: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .padding(.horizontal, 90)
         .padding(.vertical, 76)
+    }
+
+    private var trailSummary: some View {
+        HStack(spacing: 44) {
+            CompareCampArtwork(assetName: "CompareCampGuide", symbolName: "pawprint.fill", accent: CompareCampPalette.gold)
+                .frame(width: 260, height: 290)
+            VStack(alignment: .leading, spacing: 22) {
+                Label(selectedActivity.title, systemImage: selectedActivity.symbolName)
+                    .font(.system(size: 42, weight: .black, design: .rounded))
+                    .foregroundStyle(CompareCampPalette.mint)
+                Text(selectedActivity.subtitle)
+                    .font(.system(size: 30, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white)
+                Text("\(selectedDifficulty.title) · \(selectedDifficulty.subtitle)")
+                    .font(.system(size: 27, weight: .bold, design: .rounded))
+                    .foregroundStyle(CompareCampPalette.sky)
+                Label("No timer. Your guide is ready to help.", systemImage: "heart.fill")
+                    .font(.system(size: 24, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.70))
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(40)
+        .frame(width: contentWidth, height: 390)
+        .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 30))
+        .accessibilityElement(children: .combine)
     }
 
     private func activityButton(_ activity: CompareCampActivity) -> some View {
@@ -636,6 +675,7 @@ struct CompareCampTVView: View {
         return Button {
             selectedRegion = category.region
             pendingCategory = category
+            showingPlayOptions = false
             showingPassport = false
             game.chooseAnotherCamp()
             presentScreen()
@@ -722,12 +762,14 @@ struct CompareCampTVView: View {
         game.start(category: category, activity: selectedActivity, difficulty: selectedDifficulty,
                    seed: UInt64(passport.progress.resultCount(for: category.id)))
         pendingCategory = nil
+        showingPlayOptions = false
         presentScreen()
     }
 
     private func chooseCamps() {
         narration.stop()
         pendingCategory = nil
+        showingPlayOptions = false
         showingPassport = false
         game.chooseAnotherCamp()
         presentScreen()
@@ -770,9 +812,9 @@ struct CompareCampTVView: View {
         } else {
             switch game.phase {
             case .choosingCamp:
-                if let category = pendingCategory {
-                    narration.presentPrompt("\(category.title). Choose how to play, then choose a group size. Camp Adventure takes you through building, pictures, number signs, and a new place. Press select on Start Exploring when you are ready.")
-                    focus("tv-compare-activity-\(selectedActivity.id)")
+                if pendingCategory != nil {
+                    narration.presentPrompt(repeatablePrompt)
+                    focus(showingPlayOptions ? "tv-compare-activity-\(selectedActivity.id)" : "tv-compare-start")
                 } else {
                     narration.presentPrompt("Welcome to Compare Camp. Pick a camp picture to explore. Swipe up to choose another place. There are 24 camps, with no timer. Press Play Pause to listen again.")
                     focus(categoryFocus(selectedRegion.categories[0]))
@@ -793,7 +835,10 @@ struct CompareCampTVView: View {
             return "Your camp passport. \(passport.progress.completedCampIDs.count) of 24 camps explored. Choose a sticker to explore that camp, or Back to Camp."
         }
         if let category = pendingCategory {
-            return "\(category.title). \(selectedActivity.title). \(selectedDifficulty.title), \(selectedDifficulty.subtitle). Choose Start Exploring when you are ready."
+            let instruction = showingPlayOptions
+                ? "Choose a trail and group size, or Start Exploring when you are ready."
+                : "Choose Start Exploring to begin, or Play Options to change the trail or group size."
+            return "\(category.title). \(selectedActivity.title). \(selectedActivity.subtitle). \(selectedDifficulty.title), \(selectedDifficulty.subtitle). \(instruction)"
         }
         if game.phase == .playing, let round = game.round {
             if game.hasSolvedRound {
@@ -812,9 +857,14 @@ struct CompareCampTVView: View {
         guard focusedControl == id, !showingPassport else { return }
         if game.phase == .choosingCamp {
             if pendingCategory != nil {
-                if id.hasPrefix("tv-compare-difficulty-"), direction == .down { focus("tv-compare-start") }
-                else if id == "tv-compare-start", direction == .up { focus("tv-compare-difficulty-\(selectedDifficulty.id)") }
-                else if id == "tv-compare-camps", direction == .down { focus("tv-compare-activity-\(selectedActivity.id)") }
+                if showingPlayOptions {
+                    if id.hasPrefix("tv-compare-difficulty-"), direction == .down { focus("tv-compare-start") }
+                    else if (id == "tv-compare-start" || id == "tv-compare-play-options"), direction == .up { focus("tv-compare-difficulty-\(selectedDifficulty.id)") }
+                    else if id == "tv-compare-camps", direction == .down { focus("tv-compare-activity-\(selectedActivity.id)") }
+                } else {
+                    if (id == "tv-compare-start" || id == "tv-compare-play-options"), direction == .up { focus("tv-compare-camps") }
+                    else if id == "tv-compare-camps", direction == .down { focus("tv-compare-start") }
+                }
             } else {
                 if id.hasPrefix("tv-compare-region-"), direction == .up { focus("tv-compare-passport") }
                 else if id == "tv-compare-passport", direction == .down { focus("tv-compare-region-\(selectedRegion.id)") }
@@ -845,6 +895,7 @@ struct CompareCampTVView: View {
         if let choice = game.round?.choices.first(where: { "tv-compare-answer-\($0.id)" == id }) { return choice.spokenTitle }
         switch id {
         case "tv-compare-start": return "Start exploring. \(selectedActivity.title). \(selectedDifficulty.title). Eight stops with no timer."
+        case "tv-compare-play-options": return showingPlayOptions ? "Ready to play. Return to your trail summary." : "Play options. Change the trail or group size."
         case "tv-compare-add": return "Add one to the left camp."
         case "tv-compare-remove": return "Take one away from the left camp."
         case "tv-compare-check": return "Check match. See whether every picture has a partner."

@@ -7,6 +7,8 @@ struct MatherTVRootView: View {
     @FocusState private var focusedAction: MatherTVAction.ID?
     @State private var activeGame: MatherTVAction? = ProcessInfo.processInfo.arguments.contains("-angle-arcade-ui-test") ? .angle : nil
     @State private var lastFocusedAction = MatherTVAction.memory
+    @State private var showingPrivacy = false
+    @AppStorage("feature.audioEnabled") private var audioEnabled = true
 
     @AppStorage("feature.worldQuestEnabled") private var worldQuestEnabled = true
     private var actions: [MatherTVAction] {
@@ -50,6 +52,7 @@ struct MatherTVRootView: View {
         .onAppear {
             focusLauncher()
         }
+        .sheet(isPresented: $showingPrivacy, onDismiss: { focusedAction = "privacy" }) { AppPrivacyView() }
     }
 
     private var launcher: some View {
@@ -93,6 +96,25 @@ struct MatherTVRootView: View {
                         showsFamilyGuide = true
                     }.buttonStyle(TVFamilyButtonStyle())
                         .accessibilityIdentifier("tv-family-panel")
+                    Button {
+                        audioEnabled.toggle()
+                        narration.setAudioEnabled(audioEnabled)
+                        if audioEnabled { narration.repeatPrompt() }
+                        else { narration.stop() }
+                    } label: {
+                        Label(audioEnabled ? "Audio on" : "Audio off", systemImage: audioEnabled ? "speaker.wave.2" : "speaker.slash")
+                    }
+                    .focused($focusedAction, equals: "audio")
+                    .accessibilityIdentifier("tv-audio")
+                    Button {
+                        narration.stop()
+                        showingPrivacy = true
+                    } label: {
+                        Label("Privacy & About", systemImage: "hand.raised")
+                    }
+                    .focused($focusedAction, equals: "privacy")
+                    .accessibilityIdentifier("tv-privacy")
+
                     Text("Playing: \(learningStore.context.name)")
                         .font(.system(size: 25, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.8))
@@ -104,11 +126,12 @@ struct MatherTVRootView: View {
             .padding(.vertical, 54)
         }
         .onAppear {
+            narration.setAudioEnabled(audioEnabled)
             narration.presentPrompt("Welcome to Mather Game Night. Swipe to choose a game, then press select to play. Press Play Pause to hear these instructions again.")
         }
         .onChange(of: focusedAction) { _, actionID in
             let action = actions.first { $0.id == actionID }
-            narration.focus(action.map { "\($0.title). \($0.subtitle). Press select to play." })
+            narration.focus(action.map { "\($0.title). \($0.subtitle). Press select to play." } ?? (actionID == "privacy" ? "Privacy and app information." : actionID == "audio" ? "Audio prompts. Press select to turn them on or off." : nil))
         }
         .onPlayPauseCommand { narration.repeatPrompt() }
         .onDisappear { narration.stop() }

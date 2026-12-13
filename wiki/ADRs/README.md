@@ -53,3 +53,5 @@ Why this option over alternatives? Key trade-offs accepted.
 - Related research: [[Research/<Topic>]]
 - Related spec: [[Specs/<Feature>]]
 ```
+
+- [ADR-0012: Authenticate downloadable content releases](ADR-0012-authenticated-content-releases.md)

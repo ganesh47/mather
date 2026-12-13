@@ -16,6 +16,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode.app
@@ -32,10 +34,10 @@ jobs:
           .venv-testflight/bin/python -m unittest ci_scripts/test_xcode_cloud_testflight.py ci_scripts/test_resolve_cloud_release_tag.py ci_scripts/test_testflight_existing_external.py
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: bash scripts/xcodegen.sh --version
 
       - name: Generate project
-        run: xcodegen generate
+        run: bash scripts/xcodegen.sh generate
 
       - name: Verify generated project is committed
         run: git diff --exit-code Mather.xcodeproj AppTV/Info.plist
@@ -184,6 +186,28 @@ jobs:
         with:
           name: learning-quest-results-${{ github.run_number }}
           path: LearningQuestResults.xcresult
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Run public release smoke tests
+        timeout-minutes: 10
+        run: |
+          xcodebuild test-without-building \
+            -project Mather.xcodeproj \
+            -scheme Mather \
+            -destination "$SIM_DESTINATION" \
+            -only-testing MatherUITests/ReleaseReadinessUITests \
+            -only-testing MatherUITests/MemoryAdventureUITests \
+            -parallel-testing-enabled NO \
+            -resultBundlePath ReleaseSmokeResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Upload public release smoke results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: release-smoke-results-${{ github.run_number }}
+          path: ReleaseSmokeResults.xcresult
           if-no-files-found: ignore
           retention-days: 30
 

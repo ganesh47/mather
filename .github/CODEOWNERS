@@ -2,8 +2,15 @@
 
 # Protect automation and governance paths explicitly.
 /.github/workflows/ @ganesh47
+/.github/CODEOWNERS @ganesh47
+/Domain/SignedContentRelease.swift @ganesh47
+/Services/*ContentStore.swift @ganesh47
+/ci_scripts/ @ganesh47
+/scripts/ @ganesh47
 /.github/ISSUE_TEMPLATE/ @ganesh47
 /.github/pull_request_template.md @ganesh47
 /wiki/ @ganesh47
 /CLAUDE.md @ganesh47
 /AGENTS.md @ganesh47
+
+/.gitleaksignore @ganesh47

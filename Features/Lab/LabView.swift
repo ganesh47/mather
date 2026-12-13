@@ -331,13 +331,14 @@ struct LabView: View {
         tint: Color,
         compact: Bool
     ) -> some View {
-        VStack(alignment: .leading, spacing: compact ? 10 : 12) {
+        let foreground = lane.id == .physics ? MatherTheme.ink : MatherTheme.onBright
+        return VStack(alignment: .leading, spacing: compact ? 10 : 12) {
             HStack(alignment: .top, spacing: 8) {
                 laneVisual(lane, tint: .white, size: compact ? 56 : 68)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right.circle.fill")
                     .font(.system(size: compact ? 22 : 26, weight: .black))
-                    .foregroundStyle(.white.opacity(0.86))
+                    .foregroundStyle(foreground)
                     .accessibilityHidden(true)
             }
 
@@ -346,14 +347,14 @@ struct LabView: View {
             VStack(alignment: .leading, spacing: compact ? 4 : 6) {
                 Text(presentation.title)
                     .font(.system(size: compact ? 18 : 22, weight: .black, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(foreground)
                     .lineLimit(2)
                     .minimumScaleFactor(0.76)
                     .multilineTextAlignment(.leading)
 
                 Text(presentation.statusLine)
                     .font(.caption.weight(.black))
-                    .foregroundStyle(.white.opacity(0.88))
+                    .foregroundStyle(foreground)
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
             }

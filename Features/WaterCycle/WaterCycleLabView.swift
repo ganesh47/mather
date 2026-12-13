@@ -769,6 +769,7 @@ struct WaterCycleLabView: View {
         .padding(.top, 14)
         .padding(.bottom, bottomClearance)
         .frame(maxWidth: .infinity, alignment: .center)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("water-cycle-playable-lesson")
     }
 
@@ -845,6 +846,7 @@ struct WaterCycleLabView: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("water-cycle-active-lesson-stage")
     }
 

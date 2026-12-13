@@ -1,0 +1,3 @@
+# Runtime-generated test signer: the scanner mistook a Swift type annotation for a literal API key.
+# Exact historical finding only; new findings in this file or commit remain scanned.
+e2719c88e4acad0ad48cb3b7a02fc83edfb75a23:scripts/ContentSigningTestSupport.swift:generic-api-key:14

@@ -216,6 +216,7 @@ struct GravitySplitView: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("gravity-direct-token-board")
     }
 
@@ -246,6 +247,7 @@ struct GravitySplitView: View {
             quickAddButton(label: vocabulary.leftLabel, count: state.leftCount, target: state.decompositionA, fill: MatherTheme.warm, side: .left)
             quickAddButton(label: vocabulary.rightLabel, count: state.rightCount, target: state.decompositionB, fill: MatherTheme.accent, side: .right)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("gravity-reachable-add-action-bar")
     }
 
@@ -321,6 +323,7 @@ struct GravitySplitView: View {
                         .strokeBorder(MatherTheme.softBlue.opacity(0.22), lineWidth: 1.5)
                 )
         )
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("gravity-source-tray")
     }
 
@@ -362,6 +365,7 @@ struct GravitySplitView: View {
                 )
         )
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("gravity-\(side == .left ? "left" : "right")-zone")
     }
 

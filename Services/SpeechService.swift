@@ -41,6 +41,7 @@ final class SpeechService {
     func speak(_ text: String, enabled: Bool) {
         guard !text.isEmpty else { return }
         guard enabled else {
+            stop()
             let msg = "Speech skipped because audio prompts are disabled."
             lastSpeechDiagnostic = msg
             print("[Mather][SpeechService] \(msg)")
@@ -59,13 +60,10 @@ final class SpeechService {
         synthesizer.speak(utterance)
     }
 
-    // Always speaks the session intro regardless of the audio toggle — the child
-    // should always hear a spoken start cue. The parent's mute toggle applies to
-    // in-session prompts only (via speak(_:enabled:)).
-    func speakSessionIntro(_ phrase: String) {
+    func speakSessionIntro(_ phrase: String, enabled: Bool) {
         guard !hasSpokenSessionIntro else { return }
         hasSpokenSessionIntro = true
-        speak(phrase, enabled: true)
+        speak(phrase, enabled: enabled)
     }
 
     func speakLearningDetails(_ text: String, enabled: Bool) {

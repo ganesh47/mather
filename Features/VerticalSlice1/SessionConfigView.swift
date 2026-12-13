@@ -76,7 +76,7 @@ struct SessionConfigView: View {
                     Text("Session setup")
                         .font(.title.weight(.black))
 
-                    Label("Parent only", systemImage: "lock.shield.fill")
+                    Label("Make & Break", systemImage: "circle.grid.2x2.fill")
                         .font(.caption.weight(.black))
                         .foregroundStyle(MatherTheme.softBlue)
                         .padding(.horizontal, 10)
