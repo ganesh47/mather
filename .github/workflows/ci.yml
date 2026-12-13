@@ -162,7 +162,7 @@ jobs:
 
       - name: Upload unit test result bundle
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: unit-test-results-${{ github.run_number }}
           path: TestResults.xcresult
@@ -182,7 +182,7 @@ jobs:
 
       - name: Upload learning quest screenshots and results
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: learning-quest-results-${{ github.run_number }}
           path: LearningQuestResults.xcresult
@@ -204,7 +204,7 @@ jobs:
 
       - name: Upload public release smoke results
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: release-smoke-results-${{ github.run_number }}
           path: ReleaseSmokeResults.xcresult
@@ -213,7 +213,7 @@ jobs:
 
       - name: Upload TV content result bundle
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: tv-content-results-${{ github.run_number }}
           path: |

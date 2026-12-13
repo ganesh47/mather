@@ -167,7 +167,7 @@ jobs:
 
       - name: Upload UI result bundle
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ui-review-results-${{ matrix.device-family }}-${{ github.run_number }}
           path: UITestResults-${{ matrix.device-family }}.xcresult
@@ -176,7 +176,7 @@ jobs:
 
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ui-review-screenshots-${{ matrix.device-family }}-${{ github.run_number }}
           path: ci-screenshots/
@@ -185,7 +185,7 @@ jobs:
 
       - name: Upload device state screenshots
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ui-review-device-state-${{ matrix.device-family }}-${{ github.run_number }}
           path: ci-device-state/
@@ -194,7 +194,7 @@ jobs:
 
       - name: Upload video contact sheets
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ui-review-contact-sheets-${{ matrix.device-family }}-${{ github.run_number }}
           path: ci-contact-sheets/
@@ -203,7 +203,7 @@ jobs:
 
       - name: Upload UI test video
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ui-review-video-${{ matrix.device-family }}-${{ github.run_number }}
           path: ci-videos/
