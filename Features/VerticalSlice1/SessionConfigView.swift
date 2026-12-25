@@ -27,6 +27,11 @@ struct SessionConfigView: View {
                 GeometryReader { proxy in
                     ScrollView {
                         VStack(spacing: horizontalSizeClass == .regular ? 24 : 18) {
+                            if let label = appModel.engine.resumeLabel {
+                                Button(label) { appModel.engine.resumeSession() }
+                                    .buttonStyle(PrimaryActionButtonStyle())
+                                    .accessibilityIdentifier("session-continue")
+                            }
                             setupCard
 
                             if horizontalSizeClass == .regular {
@@ -139,7 +144,7 @@ struct SessionConfigView: View {
                 .font(.title3.weight(.semibold))
                 .accessibilityIdentifier("speak-prompts-toggle")
 
-                Button("Start Session") {
+                Button(appModel.engine.resumeLabel == nil ? "Start Session" : "Start over") {
                     appModel.engine.startSession()
                 }
                 .buttonStyle(PrimaryActionButtonStyle())

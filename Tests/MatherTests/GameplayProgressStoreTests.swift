@@ -6,6 +6,41 @@ import Testing
 @MainActor
 struct GameplayProgressStoreTests {
     @Test
+    func makeBreakResumesOnlyTheOriginalLearnerWithMutedAudio() throws {
+        let (context, profile) = try makeGameplayProgressContext()
+        let domain = UUID().uuidString
+        let defaults = UserDefaults(suiteName: domain)!
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let flags = FeatureFlagService(defaults: defaults)
+        flags.audioEnabled = false
+        flags.makeBreakLoopV2Enabled = true
+        let store = GameplayProgressStore(modelContext: context, activeProfileIdProvider: { profile }, defaults: defaults)
+        func engine(for owner: String) -> VerticalSliceEngine {
+            let engine = VerticalSliceEngine(featureFlags: flags, telemetryWriter: TelemetryWriter(),
+                                             speechService: SpeechService(), saveSummary: { _ in })
+            engine.activityProfileIDProvider = { owner }
+            engine.progressStore = store
+            return engine
+        }
+        let original = engine(for: profile)
+        original.startSession()
+        original.startBuildingFromStoryAnchor()
+        original.adjustConcrete(by: 1)
+        #expect(original.leaveSession())
+        #expect(original.route == .home)
+        #expect(!engine(for: "sibling").resumeSession())
+        let fresh = engine(for: profile)
+        #expect(fresh.resumeSession())
+        #expect(fresh.currentSession.sessionId == original.currentSession.sessionId)
+        #expect(fresh.currentProblem == original.currentProblem)
+        #expect(fresh.currentStage == .concrete)
+        #expect(fresh.concreteCount == 1)
+        #expect(!flags.audioEnabled)
+        fresh.startSession()
+        #expect(fresh.resumeLabel == nil)
+    }
+
+    @Test
     func exposuresPersistAcrossStoreLifecycle() throws {
         let (context, profileId) = try makeGameplayProgressContext()
         let thread = sampleThread()

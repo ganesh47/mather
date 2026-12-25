@@ -2,6 +2,63 @@ import XCTest
 
 @MainActor
 final class ReleaseReadinessUITests: XCTestCase {
+    func testMakeBreakKeepsPlaceAcrossMutedRelaunch() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-feature.audioEnabled", "NO", "-feature.testModeEnabled", "YES",
+                               "-feature.skipProfilePicker", "YES", "-uiTest.clearQuestCheckpoints", "YES",
+                               "-uiTest.disableContentRefresh", "YES"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.buttons["Play"].tap()
+        reveal(app.buttons["start-session-button"], in: app)
+        app.buttons["start-session-button"].tap()
+        XCTAssertTrue(app.buttons["story-anchor-start-button"].waitForExistence(timeout: 6))
+        app.buttons["Show prompt"].tap()
+        XCTAssertTrue(app.alerts["Try this"].waitForExistence(timeout: 4))
+        app.alerts["Try this"].buttons["OK"].tap()
+        reveal(app.buttons["story-anchor-start-button"], in: app)
+        app.buttons["story-anchor-start-button"].tap()
+        reveal(app.buttons["concrete-add-one"], in: app)
+        app.buttons["concrete-add-one"].tap()
+        app.buttons["session-save-home"].tap()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 6))
+        app.terminate()
+        app.launchArguments = ["-feature.audioEnabled", "NO", "-feature.testModeEnabled", "YES",
+                               "-feature.skipProfilePicker", "YES", "-uiTest.disableContentRefresh", "YES"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 10))
+        app.buttons["Play"].tap()
+        XCTAssertTrue(app.buttons["session-continue"].waitForExistence(timeout: 4))
+        snapshot(app, "Continue-Make-Break")
+        app.buttons["session-continue"].tap()
+        XCTAssertTrue(app.staticTexts["warm-count-label"].waitForExistence(timeout: 6))
+        XCTAssertEqual(app.staticTexts["warm-count-label"].label, "1")
+        XCTAssertTrue(app.buttons["Show prompt"].exists)
+    }
+
+    func testChallengeChoicesStayReachableWithLargerText() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-feature.audioEnabled", "NO", "-uiTest.startRoute", "sumSprint",
+                               "-uiTest.disableContentRefresh", "YES", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+        app.launch()
+        var previousBottom = CGFloat.zero
+        for name in ["Relaxed", "Standard", "Sprint"] {
+            let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ":")).firstMatch
+            XCTAssertTrue(card.waitForExistence(timeout: 6))
+            XCTAssertGreaterThanOrEqual(card.frame.minY, previousBottom)
+            previousBottom = card.frame.maxY
+            XCTAssertGreaterThanOrEqual(card.frame.height, 80)
+            XCTAssertLessThanOrEqual(card.frame.maxX, app.frame.width)
+        }
+        let sprint = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sprint:'")).firstMatch
+        reveal(sprint, in: app)
+        snapshot(app, "Challenge-Larger-Text")
+        sprint.tap()
+        XCTAssertTrue(sprint.waitForNonExistence(timeout: 5))
+    }
+
     func testParentPrivacyCreditsAndResetConfirmation() {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait

@@ -30,6 +30,10 @@ final class TelemetryWriter {
         encoder.dateEncodingStrategy = .iso8601
     }
 
+    func resumeSession(sessionId: UUID) {
+        currentSessionId = sessionId.uuidString
+    }
+
     func beginSession(sessionId: UUID, featureFlags: FeatureFlagService) throws {
         currentSessionId = sessionId.uuidString
 

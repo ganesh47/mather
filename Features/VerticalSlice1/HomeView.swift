@@ -19,6 +19,12 @@ struct HomeView: View {
                                 .font(.system(size: ResponsiveLayout.isWide(horizontalSizeClass) ? 48 : 44, weight: .black, design: .rounded))
                                 .foregroundStyle(MatherTheme.ink)
                                 .frame(maxWidth: .infinity, alignment: .leading)
+                            if let learner = appModel.profileStore.activeProfile {
+                                Text(learner.emoji)
+                                    .font(.largeTitle)
+                                    .accessibilityLabel("Playing as \(learner.name)")
+                                    .accessibilityIdentifier("home-active-profile")
+                            }
                             Button(action: speakWelcome) {
                                 Image(systemName: appModel.featureFlags.audioEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
                                     .font(.title2.weight(.bold))

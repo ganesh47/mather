@@ -6,6 +6,7 @@ struct TVFamilyLearningView: View {
     let onClearSelected: (TVLearningContext) -> String?
     let onClearAll: () -> Void
     let onStartJourney: (MatherTVAction) -> Void
+    @AppStorage("feature.audioEnabled") private var audioEnabled = true
     @State private var newName = ""
     @State private var narration = TVNarrationController()
     @State private var companionContext: TVLearningContext?
@@ -39,7 +40,7 @@ struct TVFamilyLearningView: View {
         .onPlayPauseCommand { narration.repeatPrompt() }
         .onDisappear { narration.stop() }
         .sheet(item: $companionContext) { context in
-            LearningCompanionView(profileID: context.profileID, displayName: context.name, onClose: { companionContext = nil })
+            LearningCompanionView(profileID: context.profileID, displayName: context.name, audioEnabled: audioEnabled, onClose: { companionContext = nil })
         }
         .alert("Clear this learner's TV learning?", isPresented: $showsSelectedDeletion) {
             Button("Cancel", role: .cancel) { deletionContext = nil }

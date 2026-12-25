@@ -369,9 +369,10 @@ final class CompactLayoutTests: XCTestCase {
         XCTAssertTrue(retry.waitForExistence(timeout: 5))
         XCTAssertTrue(score.waitForExistence(timeout: 5))
         XCTAssertTrue(retry.isHittable, "Expected Retry to stay pinned without scrolling on compact Country Cards")
-        XCTAssertTrue(score.isHittable, "Expected Score/Learning label to stay pinned without scrolling on compact Country Cards")
+        let next = app.buttons["Next card"]
+        XCTAssertTrue(next.isHittable, "Next card should be available without scrolling")
         XCTAssertLessThanOrEqual(retry.frame.maxY, app.frame.maxY, "Expected pinned controls to stay inside the viewport")
-        XCTAssertLessThanOrEqual(score.frame.maxY, app.frame.maxY, "Expected pinned score label to stay inside the viewport")
+        XCTAssertLessThanOrEqual(next.frame.maxY, app.frame.maxY)
     }
 
 

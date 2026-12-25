@@ -95,6 +95,31 @@ final class VerticalSliceEngine {
     // Per-problem theme rotation for VehicleTheme — one spec per problem, cycling
     // through VehicleSpec.pool. Empty for ClassicTheme or injected-theme sessions.
     private var problemThemes: [any SliceTheme] = []
+    weak var progressStore: GameplayProgressStore?
+    private var isStandaloneFinale = false
+    private var sessionThemeID: String?
+
+    // Use the same per-learner envelope and reset path as the card games.
+    private struct SavedSession: Codable {
+        let config: SliceConfig
+        let session: SliceSession
+        let problems: [SliceProblem]
+        let index: Int
+        let state: ProblemState
+        let elapsed, problemElapsed: TimeInterval
+        let responses, errors: Int
+        let transferCompleted: Bool
+        let warm, accent, split, transferLeft, transferRight: Int
+        let equationLeft, equationRight, feedback: String
+        let gravity: GravitySplitState?
+        let bonds: BondMatchState?
+        let sums: SumSprintBurstState?
+        let attempts: [ItemAttempt]
+        let stages: Set<String>
+        let theme: String
+        let vehicles: [String]
+    }
+
 
     init(
         featureFlags: FeatureFlagService,
@@ -122,7 +147,7 @@ final class VerticalSliceEngine {
 
     var currentNumberStoryPrompt: NumberStoryPrompt? {
         guard let currentProblem else { return nil }
-        return NumberStoryGenerator.prompt(for: currentProblem, themeId: featureFlags.selectedThemeId)
+        return NumberStoryGenerator.prompt(for: currentProblem, themeId: sessionThemeID ?? featureFlags.selectedThemeId)
     }
 
     var currentStoryPrompt: NumberStoryPrompt? {
@@ -190,8 +215,115 @@ final class VerticalSliceEngine {
         startSession()
     }
 
+    var resumeLabel: String? {
+        guard let saved = savedSession else { return nil }
+        return "Continue Make & Break · \(saved.index + 1) of \(saved.problems.count)"
+    }
+
+    private var savedSession: SavedSession? {
+        let owner = activityProfileIDProvider()
+        guard let checkpoint = progressStore?.checkpoint(for: "make-break"),
+              checkpoint.profileID == owner, checkpoint.activityID == "make-break",
+              let saved = try? JSONDecoder().decode(SavedSession.self, from: checkpoint.payload),
+              saved.session.sessionId.uuidString == checkpoint.sessionID,
+              saved.session.endedAt == nil, saved.problems.indices.contains(saved.index),
+              saved.state.stage != .done, saved.session.problems.count == saved.index,
+              saved.attempts.allSatisfy({ $0.profileID == owner }),
+              saved.problems.allSatisfy({ (1...1_000).contains($0.target) && $0.decompositionA >= 0 &&
+                  $0.decompositionA <= $0.target && $0.decompositionB == $0.target - $0.decompositionA })
+        else { return nil }
+        return saved
+    }
+
+    @discardableResult
+    func saveSessionProgress() -> Bool {
+        guard route == .session, let progressStore, !isStandaloneFinale, !showCelebration,
+              activityProfileID == activityProfileIDProvider(), currentProblem != nil else { return false }
+        let now = Date()
+        let snapshot = SavedSession(
+            config: config, session: currentSession, problems: problems, index: currentProblemIndex,
+            state: currentProblemState, elapsed: now.timeIntervalSince(sessionStartedAt),
+            problemElapsed: now.timeIntervalSince(problemStartedAt), responses: problemResponseCount,
+            errors: problemErrorCount, transferCompleted: problemTransferCompleted,
+            warm: concreteWarmCount, accent: concreteAccentCount, split: splitLeftCount,
+            transferLeft: transferLeftCount, transferRight: transferRightCount,
+            equationLeft: equationLeftInput, equationRight: equationRightInput, feedback: feedbackMessage,
+            gravity: gravitySplitState, bonds: bondMatchState, sums: sumSprintBurstState,
+            attempts: itemAttempts, stages: completedStageIDs, theme: sessionThemeID ?? featureFlags.selectedThemeId,
+            vehicles: problemThemes.map(\.counterNoun)
+        )
+        guard let payload = try? JSONEncoder().encode(snapshot) else { return false }
+        progressStore.saveCheckpoint(QuestCheckpoint(activityID: "make-break", sessionID: currentSession.sessionId.uuidString,
+            startedAt: currentSession.startedAt, payload: payload, profileID: activityProfileID))
+        return progressStore.checkpoint(for: "make-break")?.payload == payload && savedSession != nil
+    }
+
+    var sessionExitLabel: String { isStandaloneFinale ? "Go to Home" : "Save and go Home" }
+
+    func leaveSession() -> Bool {
+        guard isStandaloneFinale || saveSessionProgress() else { return false }
+        speechService.stop()
+        showHome()
+        return true
+    }
+
+    @discardableResult
+    func resumeSession() -> Bool {
+        guard let saved = savedSession else { return false }
+        cancelPendingStageAdvance()
+        activityProfileID = activityProfileIDProvider()
+        isStandaloneFinale = false
+        sessionThemeID = saved.theme
+        config = saved.config
+        config.audioEnabled = featureFlags.audioEnabled
+        problems = saved.problems
+        currentSession = saved.session
+        currentProblemIndex = saved.index
+        currentProblemState = saved.state
+        currentStage = saved.state.stage
+        sessionStartedAt = Date().addingTimeInterval(-max(0, saved.elapsed))
+        problemStartedAt = Date().addingTimeInterval(-max(0, saved.problemElapsed))
+        problemResponseCount = saved.responses
+        problemErrorCount = saved.errors
+        problemTransferCompleted = saved.transferCompleted
+        concreteWarmCount = saved.warm
+        concreteAccentCount = saved.accent
+        splitLeftCount = saved.split
+        transferLeftCount = saved.transferLeft
+        transferRightCount = saved.transferRight
+        equationLeftInput = saved.equationLeft
+        equationRightInput = saved.equationRight
+        feedbackMessage = saved.feedback
+        gravitySplitNeutralRoll = nil
+        gravitySplitState = saved.gravity
+        bondMatchState = saved.bonds
+        sumSprintBurstState = saved.sums
+        itemAttempts = saved.attempts
+        completedStageIDs = saved.stages
+        completedSummary = nil
+        problemThemes = []
+        if !hasInjectedTheme {
+            switch saved.theme {
+            case "vehicle":
+                problemThemes = saved.vehicles.map { noun in
+                    VehicleTheme(spec: VehicleSpec.pool.first { $0.counterNoun == noun } ?? .car)
+                }
+                activeTheme = problemThemes.indices.contains(saved.index) ? problemThemes[saved.index] : VehicleTheme()
+            case "space", "planets": activeTheme = SpaceTheme()
+            default: activeTheme = ClassicTheme()
+            }
+        }
+        telemetryWriter.resumeSession(sessionId: currentSession.sessionId)
+        route = .session
+        replayPrompt()
+        return true
+    }
+
     func startSession() {
         activityProfileID = activityProfileIDProvider()
+        isStandaloneFinale = initialStageOverride == .bondMatch
+        sessionThemeID = featureFlags.selectedThemeId
+        if !isStandaloneFinale { progressStore?.clearCheckpoint(for: "make-break") }
         cancelPendingStageAdvance()
         // Freeze the active theme from the user's current selection — unless a custom
         // theme was injected at init time (e.g. in unit tests using an arbitrary theme).
@@ -430,14 +562,13 @@ final class VerticalSliceEngine {
         }
     }
 
+    var visualPrompt: String { promptForCurrentStage() }
+
     func replayPrompt() {
         speechService.speak(promptForCurrentStage(), enabled: featureFlags.audioEnabled)
     }
 
     func playPromptFromSpeakerButton() {
-        if !featureFlags.audioEnabled {
-            featureFlags.audioEnabled = true
-        }
         replayPrompt()
     }
 
@@ -830,9 +961,10 @@ final class VerticalSliceEngine {
     }
 
     private func endSession() {
+        if !isStandaloneFinale { progressStore?.clearCheckpoint(for: "make-break") }
         currentSession.endedAt = .now
         let digest = buildDigest()
-        try? telemetryWriter.finishSession(session: currentSession, digest: digest, themeId: featureFlags.selectedThemeId)
+        try? telemetryWriter.finishSession(session: currentSession, digest: digest, themeId: sessionThemeID ?? featureFlags.selectedThemeId)
         let summary = SessionSummaryDraft(
             sessionId: currentSession.sessionId.uuidString,
             startedAt: currentSession.startedAt,

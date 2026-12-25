@@ -51,6 +51,7 @@ final class LearningQuestEngine {
     }
     func choose(_ choice: String) {
         guard activeChild, !checkpoint.accepted, checkpoint.choices.contains(where: { $0.id == choice }) else { return }
+        if checkpoint.selectedChoice != choice { checkpoint.feedback = "" }
         checkpoint.selectedChoice = choice
         if let label = checkpoint.choices.first(where: { $0.id == choice })?.label { onSpeak(label) }
         persist()
@@ -191,7 +192,11 @@ final class LearningQuestEngine {
     }
     private var retryExplanation: String {
         switch checkpoint.questID {
-        case .numbers: return checkpoint.counterCount < checkpoint.numberAnswer ? "There is still space in the whole. Count the missing spaces." : "Check the whole: use the picture to find the missing part."
+        case .numbers:
+            let proposed = checkpoint.selectedChoice.flatMap(Int.init) ?? checkpoint.counterCount
+            let sum = checkpoint.numberKnownPart + proposed
+            return "\(checkpoint.numberKnownPart) + \(proposed) = \(sum). " +
+                (sum < checkpoint.numberWhole ? "Count the empty spaces." : "That is more than \(checkpoint.numberWhole).")
         case .shapes: return "Count corners and straight sides. A triangle has exactly three, joined into a closed shape."
         case .waterCycle: return checkpoint.step == .play ? "Look at what happened: cooling made tiny drops in the cloud." : "Think about warm water becoming gas, and cool gas becoming drops."
         case .circuitSpark: return "Trace the path. A gap or open switch keeps the light off."

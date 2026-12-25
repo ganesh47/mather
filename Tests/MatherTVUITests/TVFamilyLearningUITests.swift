@@ -5,7 +5,7 @@ final class TVFamilyLearningUITests: XCTestCase {
     func testLearnerEvidenceFamilySeparationAndMenuReturn() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-tv-family-ui-test", "-tv-family-reset"]
+        app.launchArguments = ["-tv-family-ui-test", "-tv-family-reset", "-feature.audioEnabled", "NO"]
         app.launch()
         XCTAssertTrue(app.staticTexts["tv-family-title"].waitForExistence(timeout: 20))
         XCTAssertEqual(app.staticTexts["tv-family-selected"].label, "Playing: Family play")
@@ -25,7 +25,7 @@ final class TVFamilyLearningUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["tv-launcher-learner"].label, "Playing: Family play")
         attach("Launcher retains family context")
         app.terminate()
-        app.launchArguments = ["-tv-family-ui-test"]
+        app.launchArguments = ["-tv-family-ui-test", "-feature.audioEnabled", "NO"]
         app.launch()
         XCTAssertTrue(app.staticTexts["tv-family-title"].waitForExistence(timeout: 20))
         choose(app, app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Alex")).firstMatch)
@@ -35,7 +35,7 @@ final class TVFamilyLearningUITests: XCTestCase {
     func testCompanionRecipientAndConfirmedScopedReset() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-tv-family-ui-test", "-tv-family-reset"]
+        app.launchArguments = ["-tv-family-ui-test", "-tv-family-reset", "-feature.audioEnabled", "NO"]
         app.launch()
         XCTAssertTrue(app.staticTexts["tv-family-title"].waitForExistence(timeout: 20))
         choose(app, app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Alex")).firstMatch)
@@ -64,7 +64,7 @@ final class TVFamilyLearningUITests: XCTestCase {
     func testSelectedLearnerShapeEvidenceSurvivesRootReentryWithoutDuplicating() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-tv-family-ui-test", "-tv-family-reset"]
+        app.launchArguments = ["-tv-family-ui-test", "-tv-family-reset", "-feature.audioEnabled", "NO"]
         app.launch()
         XCTAssertTrue(app.staticTexts["tv-family-title"].waitForExistence(timeout: 20))
         choose(app, app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Jamie")).firstMatch)

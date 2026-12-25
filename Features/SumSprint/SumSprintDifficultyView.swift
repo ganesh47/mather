@@ -10,48 +10,39 @@ struct SumSprintDifficultyView: View {
     let engine: SumSprintEngine
     let onExit: () -> Void
 
-    @State private var selectedDifficulty: SumSprintDifficulty? = nil
-    @State private var hovered: SumSprintDifficulty? = nil
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        ZStack {
-            MatherTheme.background.ignoresSafeArea()
-
-            VStack(spacing: 0) {
+        ScrollView {
+            VStack(spacing: 16) {
                 header
-                    .padding(.horizontal, ResponsiveLayout.contentPadding(for: horizontalSizeClass))
-                    .padding(.top, 24)
-
-                Spacer(minLength: 20)
-
-                difficultyCards
-                    .padding(.horizontal, ResponsiveLayout.contentPadding(for: horizontalSizeClass))
-
-                Spacer()
+                ForEach(SumSprintDifficulty.allCases, id: \.self) { difficultyCard($0) }
             }
-            .frame(maxWidth: ResponsiveLayout.contentMaxWidth(for: horizontalSizeClass))
+            .frame(maxWidth: 620)
+            .padding(20)
             .frame(maxWidth: .infinity)
         }
+        .background(MatherTheme.background.ignoresSafeArea())
     }
 
     // MARK: - Header
 
     private var header: some View {
-        HStack(alignment: .top) {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(alignment: .top))
+        return layout {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Sum Sprint")
-                    .font(.system(size: 34, weight: .black, design: .rounded))
+                    .font(.largeTitle.weight(.black))
                     .foregroundStyle(MatherTheme.ink)
                 Text("Choose your challenge")
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(MatherTheme.cardSubtitle)
             }
-            Spacer()
-            Button("Done") { onExit() }
+            if !typeSize.isAccessibilitySize { Spacer() }
+            Button(action: onExit) { Text("Done").frame(minWidth: 88, minHeight: 80) }
                 .font(.headline.weight(.semibold))
                 .foregroundStyle(.white)
-                .frame(minWidth: 88, minHeight: 44)
+                .fixedSize()
                 .background(
                     MatherTheme.ink.opacity(0.65),
                     in: RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -61,54 +52,35 @@ struct SumSprintDifficultyView: View {
 
     // MARK: - Difficulty cards
 
-    private var difficultyCards: some View {
-        Group {
-            if ResponsiveLayout.isWide(horizontalSizeClass) {
-                HStack(alignment: .top, spacing: 14) {
-                    ForEach(SumSprintDifficulty.allCases, id: \.self) { diff in
-                        difficultyCard(diff)
-                    }
-                }
-            } else {
-                VStack(spacing: 14) {
-                    ForEach(SumSprintDifficulty.allCases, id: \.self) { diff in
-                        difficultyCard(diff)
-                    }
-                }
-            }
-        }
+    private func difficultyTitle(_ diff: SumSprintDifficulty) -> some View {
+        Text(diff.label).font(.title2.weight(.black)).foregroundStyle(MatherTheme.ink)
     }
 
     private func difficultyCard(_ diff: SumSprintDifficulty) -> some View {
         Button {
-            selectedDifficulty = diff
             engine.selectDifficulty(diff)
         } label: {
-            HStack(spacing: 16) {
-                // Big emoji indicator
-                Text(diff.emoji)
-                    .font(.system(size: 44))
-                    .frame(width: 56)
-
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(spacing: 8) {
-                        Text(diff.label)
-                            .font(.title2.weight(.black))
-                            .foregroundStyle(MatherTheme.ink)
-                        timerBadge(diff)
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                : AnyLayout(HStackLayout(spacing: 12))
+            layout {
+                Text(diff.emoji).font(.system(size: 40))
+                VStack(alignment: .leading, spacing: 6) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack { difficultyTitle(diff); timerBadge(diff) }.fixedSize()
+                        VStack(alignment: .leading) { difficultyTitle(diff); timerBadge(diff) }
                     }
                     Text(diff.description)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(MatherTheme.cardSubtitle)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
-
-                Spacer()
-
-                Image(systemName: "chevron.right.circle.fill")
-                    .font(.system(size: 26))
-                    .foregroundStyle(diff.timerColor.opacity(0.7))
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !typeSize.isAccessibilitySize {
+                    Image(systemName: "chevron.right.circle.fill")
+                        .font(.system(size: 26)).foregroundStyle(diff.timerColor)
+                }
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 20)

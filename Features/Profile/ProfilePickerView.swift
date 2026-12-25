@@ -112,6 +112,8 @@ struct ProfilePickerView: View {
 
     private var addTile: some View {
         Button {
+            let used = Set(store.profiles.map(\.emoji))
+            newEmoji = KidProfileStore.emojiChoices.first { !used.contains($0) } ?? KidProfileStore.emojiChoices[0]
             withAnimation { showingAddForm = true }
         } label: {
             VStack(spacing: 8) {

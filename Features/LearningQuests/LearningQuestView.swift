@@ -4,18 +4,26 @@ struct LearningQuestView: View {
     @Bindable var appModel: AppModel
     @Bindable var engine: LearningQuestEngine
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var showingVisualPrompt = false
     private var state: LearningQuestCheckpoint { engine.checkpoint }
     @ViewBuilder
     var body: some View {
-        if let message = engine.pauseMessage { pausedQuest(message: message) }
-        else { playableQuest }
+        Group {
+            if let message = engine.pauseMessage { pausedQuest(message: message) }
+            else { playableQuest }
+        }
+        .alert("Your task", isPresented: $showingVisualPrompt) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(engine.pauseMessage ?? state.prompt)
+        }
     }
     private func pausedQuest(message: String) -> some View {
         VStack(spacing: 24) {
             Text("Quest paused").font(.largeTitle.bold()).accessibilityIdentifier("quest-paused")
             Text(engine.requestedQuestID?.title ?? state.questID.title).font(.title2.bold())
             Text(message).font(.headline).multilineTextAlignment(.center).accessibilityIdentifier("quest-storage-message")
-            QuestButton(label: "Listen", symbol: "speaker.wave.2.fill", tint: MatherTheme.softBlue) { engine.speakPrompt() }
+            listenButton
             QuestButton(label: "Quit", symbol: "house.fill", tint: MatherTheme.accent) { appModel.engine.showHome() }
                 .accessibilityIdentifier("quest-paused-quit")
         }.padding(24).frame(maxWidth: 850).frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -39,13 +47,6 @@ struct LearningQuestView: View {
                 Text(state.prompt).font(.title3.weight(.semibold)).foregroundStyle(MatherTheme.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 if state.step == .celebrate { celebration } else { taskBoard }
                 if state.usesChoices && state.step != .celebrate && !(state.questID == .circuitSpark && state.step == .challenge && state.predictionMade) { choices }
-                if state.supportVisible {
-                    Label(state.support, systemImage: "lightbulb.fill")
-                        .font(.headline).foregroundStyle(MatherTheme.ink)
-                        .padding(16).frame(maxWidth: .infinity).background(MatherTheme.softBlue.opacity(0.16), in: RoundedRectangle(cornerRadius: 18))
-                }
-                if !state.feedback.isEmpty { Text(state.feedback).font(.headline).foregroundStyle(MatherTheme.ink).multilineTextAlignment(.center).accessibilityIdentifier("quest-feedback") }
-
             }
             .padding(24).frame(maxWidth: 850).frame(maxWidth: .infinity).id("quest-top")
         }
@@ -57,6 +58,38 @@ struct LearningQuestView: View {
         .onAppear { engine.speakPrompt() }
     }
     private var actionBar: some View {
+        VStack(spacing: 0) {
+            if !state.feedback.isEmpty {
+                ViewThatFits(in: .vertical) {
+                    feedbackLine.fixedSize(horizontal: false, vertical: true)
+                    ScrollView { feedbackLine }
+                }
+                .frame(maxHeight: 122)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 12)
+            }
+            actionButtons
+        }
+        .background(MatherTheme.background)
+    }
+
+    private var feedbackLine: some View {
+        HStack {
+            Image(systemName: state.accepted ? "checkmark.circle.fill" : state.feedback == state.support ? "lightbulb.fill" : "arrow.clockwise.circle")
+                .accessibilityHidden(true)
+            Text(state.feedback).accessibilityIdentifier("quest-feedback")
+        }
+        .font(.headline)
+        .foregroundStyle(MatherTheme.ink)
+        .padding(10)
+        .frame(maxWidth: .infinity)
+        .background(MatherTheme.softBlue.opacity(0.16), in: RoundedRectangle(cornerRadius: 16))
+        .onChange(of: state.feedback, initial: true) { _, message in
+            if !message.isEmpty && UIAccessibility.isVoiceOverRunning { AccessibilityNotification.Announcement(message).post() }
+        }
+    }
+
+    private var actionButtons: some View {
         HStack(spacing: 16) {
             if state.step != .celebrate && !state.accepted {
                 QuestButton(label: "Help", symbol: "hand.raised.fill", tint: MatherTheme.softBlue) { engine.help() }
@@ -86,8 +119,13 @@ struct LearningQuestView: View {
             .accessibilityIdentifier("quest-save")
     }
     private var listenButton: some View {
-        QuestButton(label: "Listen", symbol: "speaker.wave.2.fill", tint: MatherTheme.softBlue) { engine.speakPrompt() }
-            .accessibilityIdentifier("quest-listen")
+        QuestButton(label: appModel.featureFlags.audioEnabled ? "Listen" : "Show task",
+                    symbol: appModel.featureFlags.audioEnabled ? "speaker.wave.2.fill" : "eye.fill",
+                    tint: MatherTheme.softBlue) {
+            if appModel.featureFlags.audioEnabled { engine.speakPrompt() }
+            else { showingVisualPrompt = true }
+        }
+        .accessibilityIdentifier("quest-listen")
     }
     @ViewBuilder private var taskBoard: some View {
         switch state.questID {
@@ -122,12 +160,14 @@ struct LearningQuestView: View {
                         }
                     }.accessibilityElement(children: .ignore).accessibilityLabel("\(fixed) packed, \(state.counterCount) added, in a whole of \(total) \(state.numberProbe.objects)")
                 } else {
+                    let attempted = state.step == .remember && !state.feedback.isEmpty && state.feedback != state.support
+                    let shown = state.step == .remember ? (attempted ? (state.selectedChoice.flatMap(Int.init) ?? 0) : 0) : state.counterCount
                     HStack(spacing: 8) {
                         ForEach(0..<total, id: \.self) { index in
-                            Circle().fill(index < fixed ? MatherTheme.warm : (index < fixed + state.counterCount && state.step != .remember ? MatherTheme.accent : Color.clear))
+                            Circle().fill(index < fixed ? MatherTheme.warm : (index < fixed + shown ? MatherTheme.accent : Color.clear))
                                 .overlay(Circle().stroke(MatherTheme.accent, lineWidth: 2)).frame(maxWidth: 50).aspectRatio(1, contentMode: .fit)
                         }
-                    }.padding(12).accessibilityLabel("\(fixed) filled places in a whole of \(total)")
+                    }.padding(12).accessibilityLabel("\(fixed) filled, \(shown) added, in a whole of \(total)")
                 }
                 if state.step != .remember {
                     Text("\(fixed) + \(state.counterCount) = \(fixed + state.counterCount)").font(.title.bold()).foregroundStyle(MatherTheme.ink)
@@ -255,16 +295,30 @@ struct LearningQuestView: View {
     }
     private var mirrorTarget: [Bool] { state.step == .challenge ? [false,true,false] : [true,false,true] }
     private var choices: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 16)], spacing: 16) {
+        let numeric = state.questID == .numbers
+        let columns = numeric ? [GridItem(.adaptive(minimum: 80, maximum: 120), spacing: 10)] : [GridItem(.adaptive(minimum: 160), spacing: 16)]
+        return LazyVGrid(columns: columns, spacing: 16) {
             ForEach(state.choices) { choice in
+                let selected = state.selectedChoice == choice.id
+                let retry = selected && !state.accepted && !state.feedback.isEmpty && state.feedback != state.support
+                let tint = retry ? MatherTheme.coral : state.accepted ? MatherTheme.accent : MatherTheme.softBlue
                 Button { engine.choose(choice.id) } label: {
                     VStack(spacing: 10) {
-                        choicePicture(choice).frame(height: 92)
-                        Text(choice.label).font(.headline).foregroundStyle(MatherTheme.ink).multilineTextAlignment(.center)
-                    }.padding(16).frame(maxWidth: .infinity, minHeight: 150)
-                        .background(state.selectedChoice == choice.id ? MatherTheme.accent.opacity(0.18) : MatherTheme.card, in: RoundedRectangle(cornerRadius: 20))
-                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(state.selectedChoice == choice.id ? MatherTheme.accent : Color.clear, lineWidth: 4))
-                }.buttonStyle(.plain).disabled(state.accepted).accessibilityLabel(choiceAccessibilityLabel(choice)).accessibilityIdentifier("quest-choice-\(choice.id)")
+                        if numeric {
+                            Text(choice.label).font(.largeTitle.bold()).foregroundStyle(MatherTheme.ink)
+                        } else {
+                            choicePicture(choice).frame(height: 92)
+                            Text(choice.label).font(.headline).foregroundStyle(MatherTheme.ink).multilineTextAlignment(.center)
+                        }
+                    }.padding(numeric ? 6 : 16).frame(maxWidth: .infinity, minHeight: numeric ? 80 : 150)
+                        .background(selected ? tint.opacity(0.18) : MatherTheme.card, in: RoundedRectangle(cornerRadius: 20))
+                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(selected ? tint : Color.clear, lineWidth: 4))
+                        .overlay(alignment: .topTrailing) {
+                            if selected { Image(systemName: retry ? "arrow.clockwise" : state.accepted ? "checkmark.circle.fill" : "circle.inset.filled").padding(6) }
+                        }
+                }.buttonStyle(.plain).disabled(state.accepted)
+                    .accessibilityValue(selected ? (retry ? "Try again" : state.accepted ? "Correct" : "Selected") : "")
+                    .accessibilityLabel(choiceAccessibilityLabel(choice)).accessibilityIdentifier("quest-choice-\(choice.id)")
             }
         }
     }

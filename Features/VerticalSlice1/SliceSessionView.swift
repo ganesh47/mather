@@ -6,6 +6,9 @@ struct SliceSessionView: View {
     @Bindable var appModel: AppModel
     @State private var celebrationScale: CGFloat = 0.3
 
+    @State private var saveFailed = false
+    @State private var showingVisualPrompt = false
+
     var body: some View {
         ZStack {
             LinearGradient(
@@ -69,6 +72,15 @@ struct SliceSessionView: View {
             }
         }
         .navigationBarBackButtonHidden(true)
+        .alert("Couldn’t save this problem", isPresented: $saveFailed) {
+            Button("Keep playing", role: .cancel) {}
+            Button("Leave without saving", role: .destructive) { appModel.engine.showHome() }
+        }
+        .alert("Try this", isPresented: $showingVisualPrompt) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(appModel.engine.visualPrompt)
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if showsPersistentSubmitBar {
                 persistentSubmitBar
@@ -89,7 +101,7 @@ struct SliceSessionView: View {
         if appModel.engine.currentStage == .storyAnchor,
            appModel.engine.currentStoryPrompt != nil,
            !appModel.engine.showCelebration {
-            return "Listen for the numbers, then start building."
+            return appModel.featureFlags.audioEnabled ? "Listen for the numbers, then start building." : "Find the two groups, then start building."
         }
         return appModel.engine.feedbackMessage
     }
@@ -387,7 +399,8 @@ struct SliceSessionView: View {
     private var headerActionButtons: some View {
         HStack(spacing: 8) {
             Button {
-                appModel.engine.playPromptFromSpeakerButton()
+                if appModel.featureFlags.audioEnabled { appModel.engine.playPromptFromSpeakerButton() }
+                else { showingVisualPrompt = true }
             } label: {
                 Image(systemName: appModel.featureFlags.audioEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
                     .font(.title3.weight(.bold))
@@ -399,11 +412,12 @@ struct SliceSessionView: View {
                     .frame(width: 80, height: 80)
                     .contentShape(Rectangle())
             }
-            .accessibilityLabel(appModel.featureFlags.audioEnabled ? "Play prompt" : "Enable audio and play prompt")
-            .accessibilityHint("Speaks the current instruction aloud.")
+            .accessibilityLabel(appModel.featureFlags.audioEnabled ? "Play prompt" : "Show instructions. Audio is off")
+            .accessibilityHint(appModel.featureFlags.audioEnabled ? "Speaks the current instruction aloud." : "Shows the instruction without sound.")
 
             Button {
-                appModel.engine.playPromptFromSpeakerButton()
+                if appModel.featureFlags.audioEnabled { appModel.engine.playPromptFromSpeakerButton() }
+                else { showingVisualPrompt = true }
             } label: {
                 Image(systemName: "arrow.counterclockwise.circle.fill")
                     .font(.title3.weight(.bold))
@@ -415,11 +429,11 @@ struct SliceSessionView: View {
                     .frame(width: 80, height: 80)
                     .contentShape(Rectangle())
             }
-            .accessibilityLabel("Replay prompt")
-            .accessibilityHint("Speaks the current instruction aloud.")
+            .accessibilityLabel(appModel.featureFlags.audioEnabled ? "Replay prompt" : "Show prompt")
+            .accessibilityHint(appModel.featureFlags.audioEnabled ? "Speaks the current instruction aloud." : "Shows the instruction without sound.")
 
             Button {
-                appModel.engine.showHome()
+                saveFailed = !appModel.engine.leaveSession()
             } label: {
                 Image(systemName: "house.circle.fill")
                     .font(.title3.weight(.bold))
@@ -431,7 +445,9 @@ struct SliceSessionView: View {
                     .frame(width: 80, height: 80)
                     .contentShape(Rectangle())
             }
-            .accessibilityLabel("Go to Home")
+            .disabled(appModel.engine.showCelebration)
+            .accessibilityLabel(appModel.engine.sessionExitLabel)
+            .accessibilityIdentifier("session-save-home")
         }
     }
 

@@ -13,6 +13,8 @@ struct LearningCompanionView: View {
     @State private var parentConfirmed = false
     @State private var review: Review?
     @State private var message = ""
+    @State private var managingData = false
+    @AccessibilityFocusState private var messageFocused: Bool
     @State private var exportCode: String?
     @State private var showingMission = false
     @State private var showingPicture = false
@@ -32,7 +34,7 @@ struct LearningCompanionView: View {
         var id: String { rawValue }
     }
 
-    init(profileID: String, displayName: String, store: LearningHandoffStore = .init(), audioEnabled: Bool = true, onClose: (() -> Void)? = nil) {
+    init(profileID: String, displayName: String, store: LearningHandoffStore = .init(), audioEnabled: Bool, onClose: (() -> Void)? = nil) {
         self.profileID = profileID
         self.displayName = displayName
         self.store = store
@@ -41,6 +43,7 @@ struct LearningCompanionView: View {
     }
 
     var body: some View {
+        ScrollViewReader { scroll in
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 Text(showingMission ? "Room Quest companion" : "Continue an idea")
@@ -50,20 +53,33 @@ struct LearningCompanionView: View {
                     .font(.title2.bold())
                     .accessibilityIdentifier("companion-recipient")
                 action("Done", id: "companion-close", perform: close)
-                if showingMission, let current = store.assignment(profileID: profileID) {
-                    mission(current)
-                } else {
-                    parentControls
-                }
                 if !message.isEmpty {
                     Text(message).font(.headline)
+                        .padding(12)
+                        .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                        .accessibilityFocused($messageFocused)
+                        .id("companion-status")
                         .accessibilityIdentifier("companion-message")
+                }
+                if showingMission, let current = store.assignment(profileID: profileID) {
+                    mission(current)
+                } else if managingData {
+                    action("Back to missions", id: "companion-back-to-missions") { managingData = false }
+                    deletionControls
+                } else {
+                    parentControls
                 }
             }
             .frame(maxWidth: contentWidth, alignment: .leading)
             .padding(.horizontal, horizontalPadding)
             .padding(.vertical, 36)
             .frame(maxWidth: .infinity)
+        }
+        .onChange(of: message) { _, value in
+            guard !value.isEmpty else { return }
+            scroll.scrollTo("companion-status", anchor: .top)
+            messageFocused = true
+        }
         }
         .background(backgroundColor)
         .onChange(of: profileID) { _, _ in clearTransientState() }
@@ -91,7 +107,8 @@ struct LearningCompanionView: View {
         #if os(tvOS)
         .onExitCommand {
             speech.stop()
-            if showingMission { showingMission = false; parentConfirmed = false }
+            if managingData { managingData = false }
+            else if showingMission { showingMission = false; parentConfirmed = false }
             else if review != nil || exportCode != nil { review = nil; exportCode = nil }
             else { close() }
         }
@@ -137,6 +154,7 @@ struct LearningCompanionView: View {
                     }
                     Text("Receive a mission from another device").font(.title3.bold())
                     codeField
+                    codePreview
                     action("Parent: review entered code", id: "companion-review-code") {
                         perform {
                             guard parentConfirmed else { throw LearningHandoffError.parentApprovalRequired }
@@ -149,7 +167,31 @@ struct LearningCompanionView: View {
                         .font(.subheadline)
                 }
             }
-            deletionControls
+            if review == nil {
+                action("Manage companion data", id: "companion-manage-data") {
+                    clearTransientState()
+                    managingData = true
+                }
+            }
+        }
+    }
+
+    // Leave the editable code intact so paste, editing and error handling all
+    // go through the same decoder. Mirror the six TV groups for comparison.
+    private var codePreview: some View {
+        let symbols = codeInput.prefix(129).filter { !" -\t\r\n".contains($0) }
+        let shown = Array(symbols.prefix(36).uppercased())
+        return VStack(alignment: .leading) {
+            Text("\(symbols.count) of 36 symbols").font(.headline)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 128))], alignment: .leading, spacing: 12) {
+                ForEach(0..<6, id: \.self) { i in
+                    let group = String(shown.dropFirst(i * 6).prefix(6))
+                    Text("\(i + 1). \(group.padding(toLength: 6, withPad: "·", startingAt: 0))")
+                        .font(.system(.body, design: .monospaced))
+                        .accessibilityLabel("Group \(i + 1). " + group.map(String.init).joined(separator: ", "))
+                        .accessibilityIdentifier("companion-input-group-\(i + 1)")
+                }
+            }
         }
     }
 
@@ -188,7 +230,7 @@ struct LearningCompanionView: View {
                     review = nil
                     codeInput = ""
                     exportCode = nil
-                    message = "Mission approved for \(displayName) on this device. No history or results were imported."
+                    message = "\(pending.payload.title) approved for \(displayName) on this device. No history or results were imported."
                 }
             }
             action("Cancel review", id: "companion-cancel-review") { review = nil; message = "" }
@@ -331,6 +373,7 @@ struct LearningCompanionView: View {
         parentConfirmed = false
         codeInput = ""
         message = ""
+        managingData = false
         deletion = nil
         showingDeletionConfirmation = false
     }
