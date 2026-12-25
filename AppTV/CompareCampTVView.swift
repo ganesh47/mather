@@ -48,7 +48,8 @@ struct CompareCampTVView: View {
         .onChange(of: game.completion?.id) { _, _ in
             if let result = game.completion { passport.record(result) }
         }
-        .onPlayPauseCommand { narration.presentPrompt(repeatablePrompt) }
+        .onPlayPauseCommand { narration.replay { narration.presentPrompt(repeatablePrompt) } }
+        .overlay(alignment: .top) { TVReplayCaption(narration: narration) }
         .onDisappear {
             focusTask?.cancel()
             narration.stop()

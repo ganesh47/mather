@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import SwiftData
 
 struct SettingsView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -7,6 +8,7 @@ struct SettingsView: View {
     let summaries: [StoredSessionSummary]
     let gameSessions: [StoredGameSession]
 
+    @Query private var learningSessions: [StoredGameplayThreadSession]
     @State private var showingPrivacy = false
     @State private var showingClearConfirmation = false
     @State private var showingReportDeletion = false
@@ -293,7 +295,10 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Session history")
                     .font(.title2.weight(.bold))
-                let savedCount = summaries.count + gameSessions.count + appModel.gameplayProgressStore.allSessions().count
+                let savedCount = ParentSummaryHistoryRow.timeline(
+                    profileID: appModel.profileStore.activeProfileId, summaries: summaries,
+                    gameSessions: gameSessions, learningSessions: learningSessions
+                ).count
                 Text(savedCount == 0 ? "No history saved yet." : "\(savedCount) saved locally for this child")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(MatherTheme.cardSubtitle)

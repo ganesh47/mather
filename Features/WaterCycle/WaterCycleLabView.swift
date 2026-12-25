@@ -1070,10 +1070,8 @@ struct WaterCycleLabView: View {
     }
 
     private func replayLessonButton(compact: Bool) -> some View {
-        Button {
-            speakLessonStage()
-        } label: {
-            secondaryActionLabel("Replay stage", systemImage: "speaker.wave.2.fill", compact: compact)
+        PromptReplayButton(prompt: state.lessonThread.activeStage.prompt, play: speakLessonStage) { audible in
+            secondaryActionLabel("Replay stage", systemImage: audible ? "speaker.wave.2.fill" : "eye.fill", compact: compact)
         }
         .buttonStyle(SecondaryTileButtonStyle(fill: MatherTheme.panelDeep.opacity(0.28)))
         .accessibilityIdentifier("water-cycle-replay-lesson-stage")
@@ -1159,10 +1157,8 @@ struct WaterCycleLabView: View {
     }
 
     private func replayPromptButton(compact: Bool) -> some View {
-        Button {
-            speakPrompt()
-        } label: {
-            secondaryActionLabel("Replay prompt", systemImage: "speaker.wave.2.fill", compact: compact)
+        PromptReplayButton(prompt: state.prompt, play: speakPrompt) { audible in
+            secondaryActionLabel("Replay prompt", systemImage: audible ? "speaker.wave.2.fill" : "eye.fill", compact: compact)
         }
         .buttonStyle(SecondaryTileButtonStyle(fill: MatherTheme.panelDeep.opacity(0.28)))
         .accessibilityIdentifier("water-cycle-replay-prompt")

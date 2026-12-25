@@ -134,6 +134,7 @@ struct MatherTVRootView: View {
             narration.focus(action.map { "\($0.title). \($0.subtitle). Press select to play." } ?? (actionID == "privacy" ? "Privacy and app information." : actionID == "audio" ? "Audio prompts. Press select to turn them on or off." : nil))
         }
         .onPlayPauseCommand { narration.repeatPrompt() }
+        .overlay(alignment: .top) { TVReplayCaption(narration: narration) }
         .onDisappear { narration.stop() }
     }
 
@@ -383,4 +384,36 @@ enum MatherTVAction: String, CaseIterable, Identifiable {
 
 #Preview {
     MatherTVRootView()
+}
+
+/// Play/Pause can repeat guidance without taking focus away from the game.
+struct TVReplayCaption: View {
+    let narration: TVNarrationController
+    @AppStorage("feature.audioEnabled") private var audioEnabled = true
+    @State private var caption: String?
+
+    var body: some View {
+        VStack {
+            if let caption {
+                Text(caption)
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .padding(24)
+                    .frame(maxWidth: 1350)
+                    .background(.black.opacity(0.94), in: RoundedRectangle(cornerRadius: 22))
+                    .accessibilityIdentifier("tv-replay-caption")
+            }
+        }
+        .allowsHitTesting(false)
+        .task(id: narration.replayCount) {
+            guard narration.replayCount > 0, !audioEnabled || !narration.audioEnabled else { return }
+            caption = narration.currentPrompt
+            do { try await Task.sleep(for: .seconds(6)) } catch { return }
+            caption = nil
+        }
+        .onChange(of: narration.currentPrompt) { _, newValue in
+            if newValue != caption { caption = nil }
+        }
+    }
 }

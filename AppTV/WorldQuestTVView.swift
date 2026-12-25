@@ -110,7 +110,8 @@ struct WorldQuestTVView: View {
                 narration.focus("\(country.name). \(country.continent.rawValue).")
             }
         }
-        .onPlayPauseCommand { repeatGuidance() }
+        .onPlayPauseCommand { narration.replay { repeatGuidance() } }
+        .overlay(alignment: .top) { TVReplayCaption(narration: narration) }
         .onDisappear {
             promptTask?.cancel()
             focusTask?.cancel()

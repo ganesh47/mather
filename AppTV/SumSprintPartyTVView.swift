@@ -58,6 +58,7 @@ struct SumSprintPartyTVView: View {
         }
         .onDisappear { narration.stop() }
         .onPlayPauseCommand { narration.repeatPrompt() }
+        .overlay(alignment: .top) { TVReplayCaption(narration: narration) }
         .onChange(of: focusedControl) { _, _ in narration.focus(focusedNarration) }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { restoreFocus() } else { narration.stop() }

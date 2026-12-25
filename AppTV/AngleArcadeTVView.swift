@@ -59,7 +59,8 @@ struct AngleArcadeTVView: View {
             }
         }
         .onMoveCommand(perform: move)
-        .onPlayPauseCommand { help() }
+        .onPlayPauseCommand { narration.replay { help() } }
+        .overlay(alignment: .top) { TVReplayCaption(narration: narration) }
         .onExitCommand {
             stopTransientWork()
             if engine.pauseMessage != nil || engine.phase == .worldSelection { onExit() }

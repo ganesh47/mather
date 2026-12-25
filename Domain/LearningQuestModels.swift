@@ -315,7 +315,9 @@ extension LearningQuestCheckpoint {
         case (.waterCycle, .challenge): return "A cold \(waterVessel) is in warm, moist air. Where can tiny drops appear? This is the same cooling idea in a new place."
         case (.circuitSpark, .learn): return "This is a pretend battery and bulb. Open and close the switch. Watch the light when the loop changes."
         case (.circuitSpark, .remember): return "Which pretend circuit can light the bulb? Find a complete loop."
-        case (.circuitSpark, .play): return "The light is off because a wire has a gap. Tap the gap to repair the loop, then try the switch."
+        case (.circuitSpark, .play):
+            if !wireConnected { return "The wire has a gap. Tap Join wire to repair it." }
+            return switchClosed ? "The loop is complete. Tap Try it to check your repair." : "The wire is joined. Close the switch to light the bulb."
         case (.circuitSpark, .challenge): return predictionMade ? "Now close both switches in the new loop. Watch the light, then tap Try it to check your repair." : "A new loop has two switches. One is open. Predict the light, then close both switches to test your idea."
         case (.angles, .learn): return "Open and close the gate. Notice a small turn, a square corner, and a wide turn."
         case (.angles, .remember): return "Find a square-corner turn. It is a quarter turn, also called ninety degrees."

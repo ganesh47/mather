@@ -2,6 +2,27 @@ import XCTest
 
 @MainActor
 final class LearningQuestUITests: XCTestCase {
+    func testMutedHelpAndWrongAnswerVisibleWithoutScrolling() {
+        let app = launch("quest-numbers")
+        XCTAssertEqual(app.buttons["quest-listen"].label, "Show task")
+        tap("quest-help", in: app)
+        let message = app.staticTexts["quest-feedback"]
+        XCTAssertTrue(message.waitForExistence(timeout: 4))
+        XCTAssertTrue(message.isHittable)
+        XCTAssertEqual(app.staticTexts.matching(identifier: "quest-feedback").count, 1)
+        tap("quest-count-add", in: app)
+        tap("quest-primary", in: app)
+        tap("quest-choice-2", in: app)
+        tap("quest-primary", in: app)
+        XCTAssertTrue(message.waitForExistence(timeout: 4))
+        XCTAssertTrue(message.isHittable)
+        XCTAssertEqual(app.buttons["quest-choice-2"].value as? String, "Try again")
+        snapshot(app, "Numbers-Visible-Correction")
+        tap("quest-choice-3", in: app)
+        tap("quest-primary", in: app)
+        XCTAssertEqual(app.buttons["quest-choice-3"].value as? String, "Correct")
+    }
+
     func testNumbersPreservesChosenPartsAndFinishesTransfer() {
         let app = launch("quest-numbers")
         step("Learn", in: app)
@@ -82,6 +103,7 @@ final class LearningQuestUITests: XCTestCase {
             submitAndContinue(in: app)
             step("Play", in: app)
             tap("quest-wire-repair", in: app)
+            XCTAssertEqual(app.buttons["quest-wire-repair"].label, "Open wire")
             submitAndContinue(in: app)
             step("Challenge", in: app)
             let circuit = app.descendants(matching: .any)["quest-circuit-state"].firstMatch

@@ -14,7 +14,7 @@ struct RoomSessionView: View {
             MatherTheme.background.ignoresSafeArea()
             phaseContent
         }
-        .overlay(alignment: .topTrailing) {
+        .safeAreaInset(edge: .top, alignment: .trailing, spacing: 0) {
             sessionChromeOverlay
         }
         .alert("End Room Quest?", isPresented: abandonConfirmationBinding) {
@@ -59,7 +59,7 @@ struct RoomSessionView: View {
             roomLightChromeButton(title: "Home", systemImage: "house.circle.fill", accessibilityID: "room-home-safetyack") {
                 engine.onExitToHome?()
             }
-            .padding(24)
+            .padding(.horizontal, 16)
 
         case .setup, .onScreenPictorial, .onScreenAbstract, .onScreenTransfer:
             HStack(spacing: 12) {
@@ -423,7 +423,7 @@ private struct SafetyAckView: View {
     @State private var checkedItems: Set<Int> = []
 
     private let checklistItems = [
-        "Both spot-cards in the same room as this iPad",
+        "Both spot-cards in the same room as this device",
         "Spots are away from stairs, windows, and balconies",
         "Spots are away from the kitchen",
         "A parent stays nearby during the room phase",
@@ -482,7 +482,8 @@ private struct SafetyAckView: View {
             Label(text, systemImage: checkedItems.contains(index) ? "checkmark.circle.fill" : "circle")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(checkedItems.contains(index) ? MatherTheme.accent : MatherTheme.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 80, alignment: .leading)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("room-safety-check-\(index)")
@@ -562,6 +563,7 @@ private func roomLightChromeButton(title: String, systemImage: String, accessibi
             .foregroundStyle(MatherTheme.ink)
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
+            .frame(minWidth: 80, minHeight: 80)
             .background(.black.opacity(0.06), in: Capsule())
     }
     .accessibilityIdentifier(accessibilityID)

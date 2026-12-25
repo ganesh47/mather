@@ -16,7 +16,7 @@ struct LabView: View {
 
     private let lanes = CapabilityLane.labSubjectStreams
     private let guidedPaths = GuidedLabPath.phaseOne
-    private let gameEntries = ExplorerGameRegistry.directLaunchEntries
+    private let gameEntries = ExplorerGameRegistry.directLaunchEntries.filter { $0.activity.id.pilotQuest == nil }
     private var catalogPresentation: ExplorerCatalogRoutePresentation {
         ExplorerCatalogRoutePresentation(selectedPath: selectedPath)
     }
@@ -233,7 +233,7 @@ struct LabView: View {
                     Button {
                         appModel.pickProfileThenRun { appModel.engine.showGameplayThread(thread, returnRoute: .labGames) }
                     } label: {
-                        Label(appModel.iosLearningContentStore.catalog.thread(for: thread).title, systemImage: "rectangle.stack.fill")
+                        Label(thread == .electronics ? "Circuit cards" : thread == .shapes ? "Shape cards" : "Water cycle cards", systemImage: "rectangle.stack.fill")
                             .font(.headline).frame(maxWidth: .infinity, minHeight: 80).background(MatherTheme.card, in: RoundedRectangle(cornerRadius: 18))
                     }.buttonStyle(.plain).accessibilityIdentifier("game-more-cards-\(thread.rawValue)")
                 }
@@ -273,10 +273,6 @@ struct LabView: View {
     }
 
     private func launchDirectGame(_ entry: ExplorerGameEntry) {
-        // Direct core topics now lead into a short manipulation quest.
-        if let quest = entry.activity.id.pilotQuest {
-            appModel.launchLearningQuest(quest, returnToGames: true); return
-        }
         appModel.pickProfileThenRun {
             appModel.clearLabGameplayCompletion()
             appModel.engine.showActivity(entry.directRoute, returnRoute: .labGames)

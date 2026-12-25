@@ -34,6 +34,8 @@ struct GameplayThreadView: View {
     @State private var stageState: Data?
     @State private var attempts: [ItemAttempt] = []
     @State private var sessionID: String = UUID().uuidString
+    private var returnTitle = "Labs"
+    @State private var nextCardRequest = 0
     @State private var introductionIndex = 0
     @State private var introductionFinished = false
 
@@ -85,6 +87,12 @@ struct GameplayThreadView: View {
             onHome: { appModel.engine.showHome() },
             onBackToStageSurface: { appModel.engine.returnFromGameplay(defaultRoute: .lab) }
         )
+        switch appModel.engine.gameplayReturnRoute {
+        case .labGames: returnTitle = "Games"
+        case .home: returnTitle = "Home"
+        case .labLane(let lane): returnTitle = lane.title
+        default: returnTitle = "Labs"
+        }
     }
 
     var body: some View {
@@ -94,6 +102,8 @@ struct GameplayThreadView: View {
                 VStack(spacing: compact ? 12 : 20) {
                     topChrome(compact: compact)
                     header(compact: compact)
+                    if !navigation.isComplete(for: thread), let stage = navigation.activeStage(in: thread), round?.items.isEmpty == false,
+                       stage.kind == .flashcards || !introductionFinished { scoreText }
                     activeStage(compact: compact)
                         .id(navigation.stageAttemptID)
                         .frame(maxWidth: GameplayStageRenderSupport.maximumContentWidth(compact: compact))
@@ -145,7 +155,7 @@ struct GameplayThreadView: View {
                 }
                 switch stage.kind {
                 case .flashcards:
-                    FlashcardStageView(thread: thread, stage: stage, round: round, actions: actions, compact: compact, stateData: stageState, onProgress: progress) { complete(attempts: $0) }
+                    FlashcardStageView(thread: thread, stage: stage, round: round, actions: actions, compact: compact, nextCardRequest: nextCardRequest, stateData: stageState, onProgress: progress) { complete(attempts: $0) }
                 case .easyMemory:
                     MemoryStageView(thread: thread, stage: stage, round: round, actions: actions, compact: compact, stateData: stageState, onProgress: progress) { complete(attempts: $0) }
                 case .flipMemory:
@@ -177,15 +187,10 @@ struct GameplayThreadView: View {
                     visualShapeKey: entity.visualShapeKey), compact: compact, showsSubtitle: true, prominence: .featured)
             }
             HStack(spacing: 12) {
-                Button("Listen again") { actions.speak(spoken) }
-                    .buttonStyle(GameplayStageControlButtonStyle(kind: .secondary, compact: compact))
-                Button(index >= round.items.count - 1 ? "Let’s play" : "Next clue") {
-                    if index >= round.items.count - 1 { introductionFinished = true }
-                    else { introductionIndex += 1 }
-                    saveCheckpoint()
+                PromptReplayButton(prompt: spoken, play: { actions.speak(spoken) }) { audible in
+                    Text(audible ? "Listen again" : "Show clue")
                 }
-                .buttonStyle(GameplayStageControlButtonStyle(kind: .primary, compact: compact))
-                .accessibilityIdentifier("GameplayIntroductionNextButton")
+                .buttonStyle(GameplayStageControlButtonStyle(kind: .secondary, compact: compact))
             }
         }
         .padding(compact ? 14 : 20)
@@ -253,16 +258,20 @@ struct GameplayThreadView: View {
         actions.success()
     }
 
+    private var returnsToPreviousStage: Bool {
+        navigation.canGoBack && !navigation.isComplete(for: thread)
+    }
+
     private func topChrome(compact: Bool) -> some View {
         HStack(spacing: 10) {
             Button {
                 backAction()
             } label: {
-                Label(navigation.canGoBack ? "Back" : "Stages", systemImage: "chevron.left")
+                Label(returnsToPreviousStage ? "Back" : returnTitle, systemImage: "chevron.left")
                     .labelStyle(.titleAndIcon)
             }
             .buttonStyle(GameplayStageControlButtonStyle(kind: .secondary, compact: compact))
-            .accessibilityLabel(navigation.canGoBack ? "Back to previous stage" : "Back to stage details")
+            .accessibilityLabel(returnsToPreviousStage ? "Back to previous stage" : "Back to " + returnTitle)
             .accessibilityIdentifier("GameplayStageTopBackButton")
 
             Spacer(minLength: 0)
@@ -343,7 +352,24 @@ struct GameplayThreadView: View {
                 .accessibilityLabel("Retry current stage")
                 .accessibilityIdentifier("GameplayStageRetryButton")
             Spacer(minLength: 0)
-            scoreText
+            if !navigation.isComplete(for: thread), let stage = navigation.activeStage(in: thread), let round, !round.items.isEmpty,
+               stage.kind == .flashcards || !introductionFinished {
+                if stage.kind == .flashcards {
+                    let isLast = stageState.flatMap { try? JSONDecoder().decode(GameplayFlashcardStageViewModel.self, from: $0) }?.isLastCard ?? (round.items.count == 1)
+                    Button(isLast ? "Finish stage" : "Next card") { nextCardRequest += 1 }
+                        .buttonStyle(GameplayStageControlButtonStyle(kind: .primary, compact: compact))
+                } else {
+                    Button(introductionIndex >= round.items.count - 1 ? "Let’s play" : "Next clue") {
+                        if introductionIndex >= round.items.count - 1 { introductionFinished = true }
+                        else { introductionIndex += 1 }
+                        saveCheckpoint()
+                    }
+                    .buttonStyle(GameplayStageControlButtonStyle(kind: .primary, compact: compact))
+                    .accessibilityIdentifier("GameplayIntroductionNextButton")
+                }
+            } else {
+                scoreText
+            }
         }
     }
 

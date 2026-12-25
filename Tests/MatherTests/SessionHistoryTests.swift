@@ -298,6 +298,27 @@ struct ParentSummaryOverviewTests {
 @MainActor
 struct ParentSummaryHistoryRowTests {
     @Test
+    func timelineIncludesQuestOnlyAndCountsLinkedEvidenceOncePerLearner() {
+        let now = Date()
+        func record(_ id: String, _ activity: String, owner: String = "a") -> StoredGameplayThreadSession {
+            StoredGameplayThreadSession(id: owner + "::" + id, profileId: owner, threadId: activity,
+                                        startedAt: now, endedAt: now, durationSeconds: 0, totalScore: 0, stars: 0)
+        }
+        let quest = record("quest", "quest-numbers")
+        quest.activityTitle = "Ten Together"
+        let sibling = record("other", "quest-numbers", owner: "b")
+        let records = [quest, sibling, record("split", "make-break"), record("game", "sumSprint")]
+        let summary = StoredSessionSummary(from: makeDraft(sessionId: "split"), profileId: "a")
+        let game = makeGameSession(profileId: "a", startedAt: now)
+        let timeline = ParentSummaryHistoryRow.timeline(profileID: "a", summaries: [summary], gameSessions: [game], learningSessions: records)
+        #expect(timeline.count == 3)
+        #expect(timeline.allSatisfy { $0.profileId == "a" })
+        #expect(timeline.filter { $0.source == .learning }.map(\.title) == ["Ten Together"])
+        #expect(ParentSummaryHistoryRow.timeline(profileID: "b", summaries: [summary], gameSessions: [game], learningSessions: records).count == 1)
+        #expect(ParentSummaryHistoryRow.timeline(profileID: "c", summaries: [summary], gameSessions: [game], learningSessions: records).isEmpty)
+    }
+
+    @Test
     func recentRowsMergeMakeAndBreakAndExplorerGameSessions() throws {
         let now = Date(timeIntervalSinceReferenceDate: 10_000)
         let makeAndBreak = StoredSessionSummary(

@@ -120,6 +120,7 @@ struct RootView: View {
             appModel.gameplayProgressStore.invalidateCatalogConfidence(contentVersion: version)
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase == .background { appModel.engine.saveSessionProgress() }
             if phase == .active { Task { @MainActor in await refreshContent() } }
         }
         .task {

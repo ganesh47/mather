@@ -163,7 +163,7 @@ struct VerticalSliceEngineTests {
     }
 
     @Test
-    func speakerButtonEnablesAudioAndReplaysCurrentPrompt() async throws {
+    func speakerButtonPreservesMuteOnReplay() async throws {
         let flags = FeatureFlagService(defaults: UserDefaults(suiteName: #function)!)
         flags.testModeEnabled = true
         flags.makeBreakLoopV2Enabled = true
@@ -183,9 +183,9 @@ struct VerticalSliceEngineTests {
 
         engine.playPromptFromSpeakerButton()
 
-        #expect(flags.audioEnabled == true)
-        #expect(speechService.lastSpokenText == engine.feedbackMessage)
-        #expect(speechService.lastSpeechDiagnostic == nil)
+        #expect(flags.audioEnabled == false)
+        #expect(speechService.lastSpokenText == nil)
+        #expect(!engine.visualPrompt.isEmpty)
     }
 
     @Test
@@ -718,7 +718,7 @@ struct VerticalSliceEngineTests {
     }
 
     @Test
-    func sumSprintRejectsDecoratedDuplicateTotalsFromOtherPairs() {
+    func sumSprintAcceptsEquivalentDecoratedTotalsInBothOrders() {
         let state = SumSprintBurstState.make(for: SliceProblem(target: 5, decompositionA: 1, decompositionB: 4))
 
         let prompt = state.cards.first { card in
@@ -733,7 +733,27 @@ struct VerticalSliceEngineTests {
         }!
 
         #expect(SumSprintBurstState.cardsFormValidMatch(prompt, matchingTotal))
-        #expect(!SumSprintBurstState.cardsFormValidMatch(prompt, equivalentTotalFromOtherPair))
+        #expect(SumSprintBurstState.cardsFormValidMatch(prompt, equivalentTotalFromOtherPair))
+        #expect(SumSprintBurstState.cardsFormValidMatch(equivalentTotalFromOtherPair, prompt))
+        #expect(!SumSprintBurstState.cardsFormValidMatch(matchingTotal, equivalentTotalFromOtherPair))
+        let wrong = SumSprintBurstCard(id: UUID(), pairId: prompt.pairId, content: .sum(6))
+        #expect(!SumSprintBurstState.cardsFormValidMatch(prompt, wrong))
+    }
+
+    @Test
+    func liveSplitOnlyCountsPlacedSeeds() {
+        let problem = SliceProblem(target: 4, decompositionA: 2, decompositionB: 2)
+        var state = GravitySplitState(problem: problem)
+        #expect(state.liveEquation == "0 + 0 = 0")
+        state.leftCount = 2
+        state.rightCount = 1
+        #expect(state.liveEquation == "2 + 1 = 3")
+        #expect(state.remainingCount == 1)
+        state.rightCount = 2
+        #expect(state.liveEquation == "2 + 2 = 4")
+        #expect(state.remainingCount == 0)
+        state = GravitySplitState(problem: problem)
+        #expect(state.remainingCount == 4)
     }
 
     @Test

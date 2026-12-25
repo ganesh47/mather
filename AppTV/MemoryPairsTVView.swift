@@ -65,6 +65,7 @@ struct MemoryPairsTVView: View {
             restoreFocus(to: "start")
         }
         .onPlayPauseCommand { narration.repeatPrompt() }
+        .overlay(alignment: .top) { TVReplayCaption(narration: narration) }
         .onExitCommand { leave() }
         .onChange(of: focusedID) { _, id in narration.focus(focusDescription(id)) }
         .onChange(of: engine.isProcessing) { _, processing in

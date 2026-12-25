@@ -40,11 +40,11 @@ struct ConcreteBuildView: View {
                 }
 
 
-                // Number-bond display: live A + B = target as circles are tapped.
+                // Number-bond display: live A + B = placed as circles are tapped.
                 // Numerals and symbols only — no words, consistent with the no-reading principle.
                 // Connects the concrete ten-frame action to the abstract equation (CPA bridge).
                 HStack(spacing: 8) {
-                    Text(equationPartText(warmCount))
+                    Text("\(warmCount)")
                         .font(.system(size: 36, weight: .black, design: .rounded))
                         .foregroundStyle(warmCount == 0 ? .secondary : MatherTheme.warm)
                         .accessibilityIdentifier("warm-count-label")
@@ -53,13 +53,13 @@ struct ConcreteBuildView: View {
                     Text("+")
                         .font(.system(size: 24, weight: .bold, design: .rounded))
                         .foregroundStyle(.secondary)
-                    Text(equationPartText(accentCount))
+                    Text("\(accentCount)")
                         .font(.system(size: 36, weight: .black, design: .rounded))
                         .foregroundStyle(accentCount == 0 ? .secondary : MatherTheme.accent)
                         .accessibilityIdentifier("accent-count-label")
                         .contentTransition(.numericText())
                         .animation(.spring(response: 0.3), value: accentCount)
-                    Text("= \(target)")
+                    Text("= \(currentCount)")
                         .font(.system(size: 24, weight: .bold, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
@@ -163,10 +163,6 @@ struct ConcreteBuildView: View {
             }
             .frame(maxWidth: .infinity)
         }
-    }
-
-    private func equationPartText(_ value: Int) -> String {
-        value == 0 ? "?" : "\(value)"
     }
 
     private func groupedStepButton(step: Int) -> some View {

@@ -209,7 +209,14 @@ final class AppModel {
         let completedIDs = Set(gameplayProgressStore.allSessions().map(\.threadId))
         return LearningQuestID.pilots.first { !completedIDs.contains($0.activityID) } ?? .numbers
     }
+    private var shouldResumeTargets: Bool {
+        guard engine.resumeLabel != nil, let latest = gameplayProgressStore.mostRecentCheckpoint(),
+              latest.activityID == "make-break" else { return false }
+        return (latest.updatedAt ?? latest.startedAt) >= (questCheckpointStore.mostRecent?.updatedAt ?? .distantPast)
+    }
+
     var nextLearningQuestLabel: String {
+        if shouldResumeTargets, let label = engine.resumeLabel { return label }
         if let thread = nextResumeThread { return "Continue \(iosLearningContentStore.catalog.thread(for: thread).title)" }
         if let checkpoint = questCheckpointStore.mostRecent { return "Continue \(checkpoint.questID.title) · \(checkpoint.step.title)" }
         if let thread = nextReviewThread { return "Remember \(iosLearningContentStore.catalog.thread(for: thread).title)" }
@@ -219,6 +226,7 @@ final class AppModel {
         // Re-resolve after child selection so a different child never inherits Resume.
         pickProfileThenRun { [weak self] in
             guard let self else { return }
+            if self.shouldResumeTargets, self.engine.resumeSession() { return }
             if let thread = self.nextResumeThread {
                 self.engine.showGameplayThread(thread, returnRoute: .home); return
             }
@@ -304,7 +312,8 @@ final class AppModel {
 
         let factStore = FactRecordStore(modelContext: modelContext, activeProfileIdProvider: { profileStore.activeProfileId })
         let gameSessionStore = GameSessionStore(modelContext: modelContext, activeProfileIdProvider: { profileStore.activeProfileId })
-        let gameplayProgressStore = GameplayProgressStore(modelContext: modelContext, activeProfileIdProvider: { profileStore.activeProfileId })
+        let gameplayProgressStore = GameplayProgressStore(modelContext: modelContext, activeProfileIdProvider: { profileStore.activeProfileId }, defaults: defaults)
+        vsEngine.progressStore = gameplayProgressStore
         let labConceptSessionProgressStore = LabConceptSessionProgressStore(storage: defaults, activeProfileIdProvider: { profileStore.activeProfileId })
         let explorerLabMasteryStore = ExplorerLabMasteryStore(storage: defaults, activeProfileIdProvider: { profileStore.activeProfileId })
         let questCheckpointStore = QuestCheckpointStore(

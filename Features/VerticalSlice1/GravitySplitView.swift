@@ -35,7 +35,7 @@ struct GravitySplitView: View {
     }
 
     private var sourceCount: Int {
-        max(0, state.target - state.leftCount - state.rightCount)
+        state.remainingCount
     }
 
     private var splitEquation: String {
@@ -149,20 +149,23 @@ struct GravitySplitView: View {
 
     private var liveCountRow: some View {
         HStack(spacing: 7) {
-            counterPill(value: state.leftCount, fill: MatherTheme.warm, isEmpty: state.leftCount == 0 && sourceCount == state.target)
+            counterPill(value: state.leftCount, fill: MatherTheme.warm)
             Text("+").font(.headline.weight(.black)).foregroundStyle(.secondary)
-            counterPill(value: state.rightCount, fill: MatherTheme.accent, isEmpty: state.rightCount == 0 && sourceCount == state.target)
+            counterPill(value: state.rightCount, fill: MatherTheme.accent)
             Text("=").font(.headline.weight(.black)).foregroundStyle(.secondary)
-            Text("\(state.target)")
+            Text("\(state.placedCount)")
                 .font(.system(size: 24, weight: .black, design: .rounded))
                 .foregroundStyle(MatherTheme.ink)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(state.liveEquation)
+        .accessibilityIdentifier("gravity-live-equation")
     }
 
-    private func counterPill(value: Int, fill: Color, isEmpty: Bool = false) -> some View {
-        Text(isEmpty ? "?" : "\(value)")
+    private func counterPill(value: Int, fill: Color) -> some View {
+        Text("\(value)")
             .font(.system(size: 18, weight: .black, design: .rounded))
-            .foregroundStyle(isEmpty ? .secondary : fill)
+            .foregroundStyle(fill)
             .frame(minWidth: 58, minHeight: 36)
             .background(fill.opacity(0.13))
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -222,7 +225,7 @@ struct GravitySplitView: View {
 
 
     private var seesawBalancePreview: some View {
-        let placedCount = state.leftCount + state.rightCount
+        let placedCount = state.placedCount
         return VStack(spacing: 8) {
             HStack(spacing: 12) {
                 balancePan(label: vocabulary.leftLabel, count: state.leftCount, fill: MatherTheme.warm)
@@ -589,7 +592,7 @@ struct GravitySplitView: View {
             Image(systemName: "hand.tap.fill")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(MatherTheme.coral.opacity(0.8))
-            Text("Tap Add on each side until the equation is complete: \(state.leftCount) + \(state.rightCount) = \(state.target). Use Clear to try again.")
+            Text("\(state.liveEquation). \(sourceCount) left to place. Tap Add or Clear.")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(MatherTheme.cardSubtitle)
                 .lineLimit(3)

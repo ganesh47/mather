@@ -259,7 +259,7 @@ final class StoredTelemetryEvent {
 ///
 /// The child tilts the device; counters slide under simulated gravity between two pans.
 /// `isLocked` becomes true when the split matches the problem's decomposition exactly.
-struct GravitySplitState: Equatable {
+struct GravitySplitState: Equatable, Codable {
     static let individualTokenLimit = 20
 
     let target: Int
@@ -267,6 +267,10 @@ struct GravitySplitState: Equatable {
     let decompositionB: Int   // expected right-pan count
     var leftCount: Int        // current left-pan count (starts at 0)
     var rightCount: Int       // current right-pan count (starts at 0)
+
+    var placedCount: Int { leftCount + rightCount }
+    var remainingCount: Int { max(0, target - placedCount) }
+    var liveEquation: String { "\(leftCount) + \(rightCount) = \(placedCount)" }
 
     var isLocked: Bool {
         leftCount == decompositionA && rightCount == decompositionB
@@ -319,7 +323,7 @@ struct GravitySplitState: Equatable {
 
 /// One complement pair in the Bond Blast finale stage.
 /// `left + right == target` for all pairs in a `BondMatchState`.
-struct ComplementPair: Identifiable, Equatable {
+struct ComplementPair: Identifiable, Equatable, Codable {
     let id: UUID
     let left: Int
     let right: Int
@@ -334,7 +338,7 @@ struct ComplementPair: Identifiable, Equatable {
 }
 
 /// State for the Bond Blast finale stage — held by `VerticalSliceEngine`.
-struct BondMatchState: Equatable {
+struct BondMatchState: Equatable, Codable {
     let target: Int
     /// Canonical pair list ordered by ascending left value.
     var pairs: [ComplementPair]
@@ -384,7 +388,7 @@ struct BondMatchState: Equatable {
 
 // MARK: - Embedded Sum Sprint models
 
-enum SumSprintBurstCardContent: Equatable {
+enum SumSprintBurstCardContent: Equatable, Codable {
     case prompt(String)
     case sum(Int)
     case decoratedSum(value: Int, marker: String)
@@ -419,7 +423,7 @@ enum SumSprintBurstCardContent: Equatable {
     }
 }
 
-struct SumSprintBurstCard: Identifiable, Equatable {
+struct SumSprintBurstCard: Identifiable, Equatable, Codable {
     let id: UUID
     let pairId: UUID
     let content: SumSprintBurstCardContent
@@ -427,7 +431,7 @@ struct SumSprintBurstCard: Identifiable, Equatable {
     var isSelected: Bool = false
 }
 
-struct SumSprintBurstState: Equatable {
+struct SumSprintBurstState: Equatable, Codable {
     let target: Int
     var cards: [SumSprintBurstCard]
     var selectedCardID: UUID? = nil
@@ -450,17 +454,12 @@ struct SumSprintBurstState: Equatable {
 
     static func cardsFormValidMatch(_ lhs: SumSprintBurstCard, _ rhs: SumSprintBurstCard) -> Bool {
         if let promptTotal = lhs.content.promptTotal, let sumValue = rhs.content.sumValue {
-            return promptTotal == sumValue && cardsHaveCompatiblePairIdentity(lhs, rhs)
+            return promptTotal == sumValue
         }
         if let promptTotal = rhs.content.promptTotal, let sumValue = lhs.content.sumValue {
-            return promptTotal == sumValue && cardsHaveCompatiblePairIdentity(rhs, lhs)
+            return promptTotal == sumValue
         }
         return false
-    }
-
-    private static func cardsHaveCompatiblePairIdentity(_ prompt: SumSprintBurstCard, _ sum: SumSprintBurstCard) -> Bool {
-        guard case .decoratedSum = sum.content else { return true }
-        return prompt.pairId == sum.pairId
     }
 
     static func make(for problem: SliceProblem) -> SumSprintBurstState {

@@ -30,7 +30,11 @@ struct ParentSummaryView: View {
     var body: some View {
         let overview = ParentSummaryOverview.make(summaries: summaries, gameSessions: gameSessions)
         let digest = appModel.telemetryWriter.digest(from: overview.validMakeBreakSummaries)
-        let recentRows = ParentSummaryHistoryRow.recentRows(summaries: summaries, gameSessions: gameSessions, limit: 5)
+        let history = ParentSummaryHistoryRow.timeline(
+            profileID: appModel.profileStore.activeProfileId, summaries: summaries,
+            gameSessions: gameSessions, learningSessions: selectedLearningSessions
+        )
+        let recentRows = Array(history.prefix(5))
         let trendPoints = ParentSummaryTrendPoint.recentPoints(from: overview.validMakeBreakSummaries, limit: 6)
         let explorerLabSummary = ParentSummaryExplorerLabSummary.make(profile: appModel.explorerLabMasteryProfile)
 
@@ -42,7 +46,7 @@ struct ParentSummaryView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("Parent Summary · \(appModel.profileStore.profiles.first(where: { $0.id == appModel.profileStore.activeProfileId })?.name ?? "Child")")
                                 .font(.largeTitle.weight(.black))
-                            Text(overview.hasValidMakeBreakProgress ? digest.objectiveTitle : overview.headerSubtitle)
+                            Text(overview.hasValidMakeBreakProgress ? digest.objectiveTitle : (selectedLearningSessions.isEmpty ? overview.headerSubtitle : "Learning history"))
                                 .font(.headline.weight(.semibold))
                                 .foregroundStyle(MatherTheme.cardSubtitle)
 
@@ -53,7 +57,7 @@ struct ParentSummaryView: View {
                     learningEvidenceCard
                     if appModel.explorerLabMasteryStore.legacyDeviceHistory != nil { legacyDeviceActivityCard }
 
-                    if !overview.hasAnyHistory && selectedLearningSessions.isEmpty {
+                    if history.isEmpty {
                         CardSurface {
                             VStack(spacing: 12) {
                                 Image(systemName: "chart.bar.xaxis")
@@ -76,7 +80,7 @@ struct ParentSummaryView: View {
                     } else {
                         if overview.hasValidMakeBreakProgress {
                             makeBreakScorecard(digest: digest)
-                        } else {
+                        } else if overview.hasAnyHistory {
                             makeBreakInsufficientProgressCard(hasGameScores: overview.hasGameScores)
                         }
 
@@ -94,24 +98,24 @@ struct ParentSummaryView: View {
                                 alignment: .leading,
                                 spacing: 16
                             ) {
-                                profileOverviewCard(summaries: summaries, gameSessions: gameSessions)
+                                profileOverviewCard(count: history.count)
                                 explorerLabProgressCard(summary: explorerLabSummary)
                                 if overview.hasValidMakeBreakProgress {
                                     nextTargetCard(digest: digest)
                                 }
                             }
-                            recentSessionsCard(rows: recentRows, totalCount: summaries.count + gameSessions.count)
+                            recentSessionsCard(rows: recentRows, totalCount: history.count)
                         } else {
-                            profileOverviewCard(summaries: summaries, gameSessions: gameSessions)
+                            profileOverviewCard(count: history.count)
                             explorerLabProgressCard(summary: explorerLabSummary)
-                            recentSessionsCard(rows: recentRows, totalCount: summaries.count + gameSessions.count)
+                            recentSessionsCard(rows: recentRows, totalCount: history.count)
                             if overview.hasValidMakeBreakProgress {
                                 nextTargetCard(digest: digest)
                             }
                         }
                     }
 
-                    parentSummaryBottomAffordance(hasAnyHistory: overview.hasAnyHistory)
+                    parentSummaryBottomAffordance(hasAnyHistory: !history.isEmpty)
                 }
                 .padding(ResponsiveLayout.contentPadding(for: horizontalSizeClass))
                 .frame(maxWidth: ResponsiveLayout.contentMaxWidth(for: horizontalSizeClass))
@@ -496,17 +500,17 @@ struct ParentSummaryView: View {
         }
     }
 
-    private func profileOverviewCard(summaries: [StoredSessionSummary], gameSessions: [StoredGameSession]) -> some View {
+    private func profileOverviewCard(count: Int) -> some View {
         CardSurface {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Profile overview")
                     .font(.title3.weight(.bold))
                 ForEach(profiles.filter { $0.id == appModel.profileStore.activeProfileId }, id: \.id) { profile in
-                    let count = summaries.filter { $0.profileId == profile.id }.count + gameSessions.filter { $0.profileId == profile.id }.count
                     HStack {
                         Text("\(profile.emoji) \(profile.name)")
                         Spacer()
-                        Text("\(count) sessions")
+                        Text(count == 1 ? "1 session" : "\(count) sessions")
+                            .accessibilityIdentifier("parent-profile-session-count")
                             .foregroundStyle(MatherTheme.cardSubtitle)
                     }
                 }
@@ -701,6 +705,7 @@ struct ParentSummaryHistoryRow: Identifiable, Equatable {
     enum Source: Equatable {
         case makeAndBreak
         case game
+        case learning
     }
 
     var id: String
@@ -709,6 +714,32 @@ struct ParentSummaryHistoryRow: Identifiable, Equatable {
     var title: String
     var startedAt: Date
     var detail: String
+
+    /// A score and its item-level evidence describe one session. Older game
+    /// scores use a separate ID but preserve the engine's exact start time.
+    static func timeline(
+        profileID: String, summaries: [StoredSessionSummary],
+        gameSessions: [StoredGameSession], learningSessions: [StoredGameplayThreadSession]
+    ) -> [ParentSummaryHistoryRow] {
+        let summaries = summaries.filter { $0.profileId == profileID }
+        let games = gameSessions.filter { $0.profileId == profileID }
+        let scores = recentRows(summaries: summaries, gameSessions: games, limit: .max)
+        let summaryIDs = Set(summaries.map { profileID + "::" + $0.sessionId })
+        let starts = Dictionary(grouping: games, by: \.gameName).mapValues { Set($0.map(\.startedAt)) }
+        let activities = learningSessions.compactMap { session -> ParentSummaryHistoryRow? in
+            guard session.profileId == profileID else { return nil }
+            if session.threadId == "make-break", summaryIDs.contains(session.id) { return nil }
+            if let name = ["sumSprint": "Sum Sprint", "roomQuest": "Room Quest"][session.threadId],
+               starts[name]?.contains(session.startedAt) == true { return nil }
+            let evidence = ParentLearningEvidenceSummary(attempts: ParentLearningEvidenceSummary.attempts(from: session.itemAttemptsData))
+            let detail = evidence.tasksAttempted == 0 ? "Exploration" : "\(evidence.independent)/\(evidence.tasksAttempted) correct without app hints"
+            return Self(id: "learning-" + session.id, source: .learning, profileId: profileID,
+                        title: session.activityTitle ?? session.threadId, startedAt: session.startedAt, detail: detail)
+        }
+        return (scores + activities).sorted {
+            $0.startedAt == $1.startedAt ? $0.id < $1.id : $0.startedAt > $1.startedAt
+        }
+    }
 
     static func recentRows(
         summaries: [StoredSessionSummary],
