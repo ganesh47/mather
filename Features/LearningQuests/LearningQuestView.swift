@@ -30,16 +30,31 @@ struct LearningQuestView: View {
             .foregroundStyle(MatherTheme.ink).background(MatherTheme.background.ignoresSafeArea())
             .onAppear { engine.speakPrompt() }
     }
+    private var compact: Bool { horizontalSizeClass == .compact }
+
     private var playableQuest: some View {
-        ScrollViewReader { scroll in
+        // Keep hit testing in the scroll area separate from Help and Try it.
+        VStack(spacing: 0) {
+            ScrollViewReader { scroll in
+                questContent
+                    .onChange(of: state.step) { _, _ in scroll.scrollTo("quest-top", anchor: .top) }
+                    .onChange(of: state.numberProbeIndex) { _, _ in scroll.scrollTo("quest-top", anchor: .top) }
+            }
+            actionBar
+        }
+        .background(MatherTheme.background.ignoresSafeArea())
+        .onAppear { engine.speakPrompt() }
+    }
+
+    private var questContent: some View {
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: compact ? 8 : 20) {
                 header
                 HStack(spacing: 8) {
                     ForEach(LearningQuestStep.allCases, id: \.self) { step in
                         Image(systemName: stepSymbol(step))
                             .font(.title2).foregroundStyle(state.step == step ? MatherTheme.accent : MatherTheme.cardSubtitle.opacity(0.55))
-                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .frame(maxWidth: .infinity, minHeight: compact ? 30 : 40)
                             .accessibilityLabel(step.title + (state.completedSteps.contains(step) ? ", explored" : ""))
                     }
                 }
@@ -48,14 +63,10 @@ struct LearningQuestView: View {
                 if state.step == .celebrate { celebration } else { taskBoard }
                 if state.usesChoices && state.step != .celebrate && !(state.questID == .circuitSpark && state.step == .challenge && state.predictionMade) { choices }
             }
-            .padding(24).frame(maxWidth: 850).frame(maxWidth: .infinity).id("quest-top")
+            .padding(.horizontal, compact ? 16 : 24)
+            .padding(.vertical, compact ? 8 : 24)
+            .frame(maxWidth: 850).frame(maxWidth: .infinity).id("quest-top")
         }
-        .onChange(of: state.step) { _, _ in scroll.scrollTo("quest-top", anchor: .top) }
-        .onChange(of: state.numberProbeIndex) { _, _ in scroll.scrollTo("quest-top", anchor: .top) }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
-        .background(MatherTheme.background.ignoresSafeArea())
-        .onAppear { engine.speakPrompt() }
     }
     private var actionBar: some View {
         VStack(spacing: 0) {
@@ -176,7 +187,8 @@ struct LearningQuestView: View {
                     HStack { QuestButton(label: "One less", symbol: "minus.circle.fill", tint: MatherTheme.warm) { engine.adjustCount(-1) }.accessibilityIdentifier("quest-count-remove"); Text("\(state.counterCount)").font(.system(size: 54, weight: .bold)).frame(minWidth: 80); QuestButton(label: "One more", symbol: "plus.circle.fill", tint: MatherTheme.accent) { engine.adjustCount(1) }.accessibilityIdentifier("quest-count-add") }
                 }
             }
-        }.padding(20).background(MatherTheme.card, in: RoundedRectangle(cornerRadius: 24))
+        }.padding(compact && state.step == .remember ? 8 : 20)
+            .background(MatherTheme.card, in: RoundedRectangle(cornerRadius: 24))
     }
     private func seedGarden(count: Int, tint: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -256,7 +268,7 @@ struct LearningQuestView: View {
     private var circuitBoard: some View {
         VStack(spacing: 16) {
             QuestCircuitPicture(connected: state.wireConnected, closed: state.switchClosed, secondClosed: state.step == .challenge ? state.secondSwitchClosed : nil, concealLight: state.step == .challenge && !state.predictionMade)
-                .frame(height: 230).accessibilityElement(children: .ignore)
+                .frame(height: compact ? 180 : 230).accessibilityElement(children: .ignore)
                 .accessibilityLabel(state.circuitAccessibilityDescription).accessibilityIdentifier("quest-circuit-state")
             if state.step == .learn || state.step == .play || (state.step == .challenge && state.predictionMade) {
                 HStack {

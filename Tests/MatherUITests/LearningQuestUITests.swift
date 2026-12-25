@@ -103,6 +103,7 @@ final class LearningQuestUITests: XCTestCase {
             submitAndContinue(in: app)
             step("Play", in: app)
             tap("quest-wire-repair", in: app)
+            XCTAssertEqual(app.buttons["quest-wire-repair"].label, "Open wire")
             submitAndContinue(in: app)
             step("Challenge", in: app)
             let circuit = app.descendants(matching: .any)["quest-circuit-state"].firstMatch
