@@ -160,8 +160,8 @@ struct ConceptQuizRoundView: View {
                     Text(question.prompt)
                         .font(.headline.weight(.black))
                         .foregroundStyle(MatherTheme.ink)
-                    Button { onSpeak(question.prompt + " " + question.choices.joined(separator: ". ")) } label: {
-                        Label("Hear the question", systemImage: "speaker.wave.2.fill").frame(minHeight: 80)
+                    PromptReplayButton(prompt: question.prompt, play: { onSpeak(question.prompt + " " + question.choices.joined(separator: ". ")) }) { audible in
+                        Label(audible ? "Hear the question" : "Show question", systemImage: audible ? "speaker.wave.2.fill" : "eye.fill").frame(minHeight: 80)
                     }.buttonStyle(.bordered)
                     HStack(spacing: 8) {
                         ForEach(question.choices, id: \.self) { choice in
@@ -615,8 +615,8 @@ struct SoundVolumeLabView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Button { speakSoundInstructions() } label: {
-                    Label("Hear instructions", systemImage: "speaker.wave.2.fill").frame(minHeight: 80)
+                PromptReplayButton(prompt: introPage.title + ". " + introPage.subtitle, play: speakSoundInstructions) { audible in
+                    Label(audible ? "Hear instructions" : "Show instructions", systemImage: audible ? "speaker.wave.2.fill" : "eye.fill").frame(minHeight: 80)
                 }.buttonStyle(.bordered)
                 introPageContent
                 introProgressDots
@@ -835,6 +835,10 @@ struct SoundVolumeLabView: View {
 
     private func playSoundExample(for card: LearningConceptCard) {
         guard let soundExample = card.soundExample else { return }
+        guard appModel.featureFlags.audioEnabled else {
+            feedback = "Audio is off. " + card.title + " · " + soundExample.label
+            return
+        }
         appModel.speechService.playSoundExample(soundExample, enabled: appModel.featureFlags.audioEnabled)
         appModel.hapticsService.cardPickup(enabled: appModel.featureFlags.hapticsEnabled)
         feedback = "Played a short, hearing-safe \(soundExample.label) example for \(card.title)."
@@ -1172,8 +1176,8 @@ private struct SoundPitchFollowUpView: View {
                             Text(band.frequencyRangeLabel)
                                 .font(.caption.weight(.black))
                                 .foregroundStyle(MatherTheme.accent)
-                            Button { onPlayPitch(band) } label: {
-                                Label("Listen", systemImage: "speaker.wave.2.fill").frame(maxWidth: .infinity, minHeight: 80)
+                            PromptReplayButton(prompt: band.teachingCopy, play: { onPlayPitch(band) }) { audible in
+                                Label(audible ? "Listen" : "Show clue", systemImage: audible ? "speaker.wave.2.fill" : "eye.fill").frame(maxWidth: .infinity, minHeight: 80)
                             }.buttonStyle(.bordered)
                             Text(band.teachingCopy)
                                 .font(.caption.weight(.semibold))

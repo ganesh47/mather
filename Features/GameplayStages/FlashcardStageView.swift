@@ -74,14 +74,15 @@ struct FlashcardStageView: View {
                     .accessibilityLabel(viewModel.spottedActiveCard ? viewModel.spottedFeedbackText : "Mark \(card.title) clue spotted")
                 }
 
-                HStack(spacing: 10) {
-                    Button("Listen again") {
-                        viewModel.markExposure()
-                        speak(card)
-                    }
-                    .buttonStyle(GameplayStageControlButtonStyle(kind: .secondary, compact: compact))
-                    .accessibilityLabel(viewModel.listenAgainAccessibilityLabel)
+                PromptReplayButton(prompt: card.spokenText, play: {
+                    viewModel.markExposure()
+                    speak(card)
+                }) { audible in
+                    Text(audible ? "Listen again" : "Show clue")
+                        .accessibilityLabel(audible ? viewModel.listenAgainAccessibilityLabel : "Show clue for " + card.title)
                 }
+                .buttonStyle(GameplayStageControlButtonStyle(kind: .secondary, compact: compact))
+                .accessibilityIdentifier("flashcard-replay")
             }
         }
         .padding(compact ? 14 : 20)

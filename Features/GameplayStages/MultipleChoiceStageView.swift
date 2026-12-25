@@ -58,8 +58,10 @@ struct MultipleChoiceStageView: View {
                         Text(helpText).font(.headline).foregroundStyle(MatherTheme.ink)
                     }
                     HStack(spacing: 12) {
-                        Button("Listen again") { narrateQuestion() }
-                            .buttonStyle(GameplayStageControlButtonStyle(kind: .secondary, compact: compact))
+                        PromptReplayButton(prompt: question.prompt, play: narrateQuestion) { audible in
+                            Text(audible ? "Listen again" : "Show question")
+                        }
+                        .buttonStyle(GameplayStageControlButtonStyle(kind: .secondary, compact: compact))
                         Button("Help me") { actions.speak(viewModel.showHelp()) }
                             .buttonStyle(GameplayStageControlButtonStyle(kind: .secondary, compact: compact))
                             .disabled(viewModel.canAdvanceAfterCorrectChoice)

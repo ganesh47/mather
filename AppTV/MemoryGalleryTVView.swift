@@ -75,6 +75,7 @@ struct MemoryGalleryTVView: View {
         }
         .onDisappear { narration.stop() }
         .onPlayPauseCommand { narration.repeatPrompt() }
+        .overlay(alignment: .top) { TVReplayCaption(narration: narration) }
         .onChange(of: focusedAdventureID) { _, id in
             guard game.phase == .choosingCategory,
                   let adventure = MemoryAdventure.allCases.first(where: { $0.id == id }) else { return }

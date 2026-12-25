@@ -105,8 +105,9 @@ struct AnimalExplorerTVView: View {
         }
         .onPlayPauseCommand {
             if phase == .quiz, !game.hasAnsweredCurrentRound, !showsOptions, !showsHint { openHint() }
-            else if let prompt = narration.currentPrompt { present(prompt) }
+            else if let prompt = narration.currentPrompt { narration.replay { present(prompt) } }
         }
+        .overlay(alignment: .top) { TVReplayCaption(narration: narration) }
         .onExitCommand(perform: exit)
         .onDisappear {
             isVisible = false

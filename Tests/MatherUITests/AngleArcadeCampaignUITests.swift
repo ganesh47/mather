@@ -91,7 +91,7 @@ final class AngleArcadeCampaignUITests: XCTestCase {
     func testUnreadableProgressShowsPausedGuidanceAndDoneWithoutPlayControls() {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["-angle-arcade-ui-test", "-mather.angle-arcade.progress.v1.ipad-ui-test", "retained-unsupported-fixture"]
+        app.launchArguments = ["-angle-arcade-ui-test", "-feature.audioEnabled", "NO", "-mather.angle-arcade.progress.v1.ipad-ui-test", "retained-unsupported-fixture"]
         app.launch()
         let paused = app.staticTexts["angle-progress-paused"]
         XCTAssertTrue(paused.waitForExistence(timeout: 10))
@@ -114,7 +114,9 @@ final class AngleArcadeCampaignUITests: XCTestCase {
         XCTAssertTrue(viewport.contains(listen.frame), "The complete Listen control must be visible after bounded scrolling")
         guard listen.isHittable && viewport.contains(listen.frame) else { return }
         listen.tap()
-        screenshot("Compact landscape paused Angle recovery with full Listen control after scrolling")
+        XCTAssertTrue(app.alerts["Instructions"].waitForExistence(timeout: 5))
+        screenshot("Compact landscape paused Angle guidance without audio")
+        app.alerts["Instructions"].buttons["OK"].tap()
         let done = app.buttons["angle-cannon-done-button"]
         XCTAssertTrue(done.isHittable)
         done.tap()

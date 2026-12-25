@@ -187,8 +187,10 @@ struct GameplayThreadView: View {
                     visualShapeKey: entity.visualShapeKey), compact: compact, showsSubtitle: true, prominence: .featured)
             }
             HStack(spacing: 12) {
-                Button("Listen again") { actions.speak(spoken) }
-                    .buttonStyle(GameplayStageControlButtonStyle(kind: .secondary, compact: compact))
+                PromptReplayButton(prompt: spoken, play: { actions.speak(spoken) }) { audible in
+                    Text(audible ? "Listen again" : "Show clue")
+                }
+                .buttonStyle(GameplayStageControlButtonStyle(kind: .secondary, compact: compact))
             }
         }
         .padding(compact ? 14 : 20)

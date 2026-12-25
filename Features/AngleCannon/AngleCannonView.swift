@@ -159,9 +159,11 @@ struct AngleCannonView: View {
                 Text("A parent can open Settings → Data reset → Clear session history, then confirm the selected child's learning reset. This also removes that child's other learning data. Other children keep their data.")
                     .multilineTextAlignment(.center).font(.subheadline)
                     .accessibilityIdentifier("angle-progress-guidance")
-                Button { narrate() } label: { Text("Listen").frame(minHeight: 80) }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("angle-progress-listen")
+                PromptReplayButton(prompt: message, play: narrate) { audible in
+                    Text(audible ? "Listen" : "Show details")
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("angle-progress-listen")
             }
             .padding(24)
             .foregroundStyle(MatherTheme.ink)

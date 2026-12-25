@@ -108,9 +108,17 @@ final class TVNarrationController {
         }
     }
 
+    private(set) var replayCount = 0
+
+    func replay(_ action: () -> Void) {
+        let previous = replayCount
+        action()
+        if replayCount == previous { replayCount += 1 }
+    }
+
     func repeatPrompt() {
         guard let currentPrompt else { return }
-        announce(currentPrompt)
+        replay { announce(currentPrompt) }
     }
 
     /// Activity-local mute preserves the repeatable prompt and accessibility announcements.

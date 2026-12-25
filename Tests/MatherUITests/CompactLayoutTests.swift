@@ -373,6 +373,13 @@ final class CompactLayoutTests: XCTestCase {
         XCTAssertTrue(next.isHittable, "Next card should be available without scrolling")
         XCTAssertLessThanOrEqual(retry.frame.maxY, app.frame.maxY, "Expected pinned controls to stay inside the viewport")
         XCTAssertLessThanOrEqual(next.frame.maxY, app.frame.maxY)
+        let replay = app.buttons["flashcard-replay"]
+        for _ in 0..<4 where !replay.isHittable { app.swipeUp() }
+        XCTAssertTrue(replay.isHittable)
+        replay.tap()
+        XCTAssertTrue(app.alerts["Instructions"].waitForExistence(timeout: 4))
+        app.alerts["Instructions"].buttons["OK"].tap()
+        XCTAssertTrue(next.isHittable)
     }
 
 

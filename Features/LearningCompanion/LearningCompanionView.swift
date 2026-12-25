@@ -17,6 +17,7 @@ struct LearningCompanionView: View {
     @AccessibilityFocusState private var messageFocused: Bool
     @State private var exportCode: String?
     @State private var showingMission = false
+    @State private var showingInstructions = false
     @State private var showingPicture = false
     @State private var deletion: Deletion?
     @State private var showingDeletionConfirmation = false
@@ -268,8 +269,14 @@ struct LearningCompanionView: View {
             Text(current.payload.title).font(.title.bold())
             Text(current.payload.safetyPrompt).font(.headline)
             Text(current.payload.childPrompt).font(.title3)
-            action("Listen again", id: "companion-repeat-prompt") {
-                speak(current.payload.safetyPrompt + " " + current.payload.childPrompt)
+            action(audioEnabled ? "Listen again" : "Show instructions", id: "companion-repeat-prompt") {
+                if audioEnabled { speak(current.payload.safetyPrompt + " " + current.payload.childPrompt) }
+                else { showingInstructions = true }
+            }
+            .alert("Instructions", isPresented: $showingInstructions) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(current.payload.safetyPrompt + " " + current.payload.childPrompt)
             }
             if showingPicture {
                 VStack(alignment: .leading, spacing: 16) {
@@ -374,6 +381,7 @@ struct LearningCompanionView: View {
         codeInput = ""
         message = ""
         managingData = false
+        showingInstructions = false
         deletion = nil
         showingDeletionConfirmation = false
     }

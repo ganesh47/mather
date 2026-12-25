@@ -509,8 +509,8 @@ struct MemoryView: View {
                 }
                 .disabled(pairing.isProcessing || pairing.isComplete)
                 .accessibilityIdentifier("memory-hint")
-                Button { speak(roundPrompt) } label: {
-                    Label("Listen", systemImage: "speaker.wave.2.fill").frame(maxWidth: .infinity, minHeight: 80)
+                PromptReplayButton(prompt: roundPrompt, play: { speak(roundPrompt) }) { audible in
+                    Label(audible ? "Listen" : "Show task", systemImage: audible ? "speaker.wave.2.fill" : "eye.fill").frame(maxWidth: .infinity, minHeight: 80)
                 }
                 .accessibilityIdentifier("memory-repeat")
             }
@@ -1036,10 +1036,10 @@ struct MemoryView: View {
                         Spacer(minLength: 0)
                     }
 
-                    Button {
+                    PromptReplayButton(prompt: content.readAloudText, play: {
                         appModel.speechService.speakLearningDetails(content.readAloudText, enabled: appModel.featureFlags.audioEnabled)
-                    } label: {
-                        Label("Read Aloud", systemImage: "speaker.wave.2.fill")
+                    }) { audible in
+                        Label(audible ? "Read Aloud" : "Show details", systemImage: audible ? "speaker.wave.2.fill" : "eye.fill")
                             .font(.headline.weight(.bold))
                             .frame(maxWidth: .infinity, minHeight: 80)
                     }
@@ -1506,10 +1506,8 @@ private struct MemoryAskConversationSection: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("memory-ask-latest-answer")
 
-                        Button {
-                            replayLatestAnswer()
-                        } label: {
-                            Label("Replay answer", systemImage: "speaker.wave.2.fill")
+                        PromptReplayButton(prompt: latestResponse.spokenText, play: replayLatestAnswer) { audible in
+                            Label("Replay answer", systemImage: audible ? "speaker.wave.2.fill" : "eye.fill")
                                 .font(.subheadline.weight(.bold))
                                 .frame(maxWidth: .infinity, minHeight: 52)
                         }

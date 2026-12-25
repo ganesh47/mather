@@ -500,8 +500,10 @@ struct LabLaneDetailView: View {
                     if let asset = entry.card.prompt.assetName {
                         LearningContentImage(name: asset).scaledToFit().frame(maxHeight: 130)
                     }
-                    Button { appModel.laneRecallReviewEngine.speakPrompt(entry.card) } label: {
-                        Label("Listen", systemImage: "speaker.wave.2.fill").frame(minWidth: 80, minHeight: 80)
+                    PromptReplayButton(prompt: entry.card.prompt.speechText, play: {
+                        appModel.laneRecallReviewEngine.speakPrompt(entry.card)
+                    }) { audible in
+                        Label(audible ? "Listen" : "Show question", systemImage: audible ? "speaker.wave.2.fill" : "eye.fill")
                     }.buttonStyle(.plain)
                     LabDetailFlowLayout(spacing: 12) {
                         ForEach(entry.card.choices) { choice in

@@ -90,7 +90,9 @@ struct LabRememberStageView: View {
                 .frame(maxWidth: .infinity, minHeight: 140)
                 .background(MatherTheme.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
 
-            Button("Listen") { speakCurrentCard() }.frame(minWidth: 80, minHeight: 80)
+            PromptReplayButton(prompt: card.prompt, play: speakCurrentCard) { audible in
+                Text(audible ? "Listen" : "Show question")
+            }
             Button("Help") {
                 showSupport = true; savedProgress.supportedCardIDs.insert(card.id); saveExecution()
                 record(card, outcome: .help, response: "spoken-clue")

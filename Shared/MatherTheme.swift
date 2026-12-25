@@ -129,3 +129,26 @@ struct SecondaryTileButtonStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
     }
 }
+
+/// Manual replay has a visible alternative. Automatic narration stays silent.
+struct PromptReplayButton<Content: View>: View {
+    let prompt: String
+    let play: () -> Void
+    @ViewBuilder let label: (Bool) -> Content
+    @AppStorage("feature.audioEnabled") private var audioEnabled = true
+    @State private var showingPrompt = false
+
+    var body: some View {
+        Button {
+            if audioEnabled { play() }
+            else { showingPrompt = true }
+        } label: {
+            label(audioEnabled).frame(minWidth: 80, minHeight: 80)
+        }
+        .alert("Instructions", isPresented: $showingPrompt) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(prompt)
+        }
+    }
+}

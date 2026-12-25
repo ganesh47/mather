@@ -15,6 +15,7 @@ final class LearningCompanionProofUITests: XCTestCase {
         select(app.buttons["companion-approve"], in: app)
         select(app.buttons["companion-start"], in: app)
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "App performance: not measured")).firstMatch.exists)
+        XCTAssertEqual(app.buttons["companion-repeat-prompt"].label, "Show instructions")
         select(app.buttons["companion-show-picture"], in: app)
         snapshot(app, "PhysicalMissionPicture")
         select(app.buttons["companion-report-withHelp"], in: app)

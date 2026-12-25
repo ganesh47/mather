@@ -60,7 +60,8 @@ struct ShapeDetectiveTVView: View {
         .focusScope(focusScope)
         .onAppear { session.activate(); restoreFocus(); announce(session.prompt) }
         .onChange(of: focusedAction) { _, action in narration.focus(focusDescription(action)) }
-        .onPlayPauseCommand { announce(session.prompt) }
+        .onPlayPauseCommand { narration.replay { announce(session.prompt) } }
+        .overlay(alignment: .top) { TVReplayCaption(narration: narration) }
         .onMoveCommand(perform: move)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { restoreFocus() } else { stopTransientWork() }
